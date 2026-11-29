@@ -40,7 +40,7 @@ const avatar = id => {
   if (id < 0) return '<span class="avatar" aria-hidden="true">楼</span>';
   const row = employee(id);
   return `<span class="avatar staff-avatar ${employeeTone(id)}" data-status="${row[3]}" aria-hidden="true">
-    <span>${escape(row[10])}</span><img alt="" data-photo="${row[11].photo}"><i></i></span>`;
+    <span>${escape(row[10])}</span><img alt="" src="${row[11].photo}" data-photo="${row[11].photo}" decoding="async" onerror="this.removeAttribute('src')"><i></i></span>`;
 };
 const photoRequests = new Map();
 function loadStaffPhotos(root) {
@@ -52,7 +52,9 @@ function loadStaffPhotos(root) {
       photoRequests.set(path, probe.decode().then(() => true, () => false));
     }
     photoRequests.get(path).then(loaded => {
-      if (loaded && image.isConnected) image.src = path;
+      if (!image.isConnected) return;
+      if (loaded) { if (image.getAttribute('src') !== path) image.src = path; }
+      else image.removeAttribute('src');
     });
   }
 }

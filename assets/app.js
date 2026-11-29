@@ -354,46 +354,47 @@ function home() {
 }
 
 const officeTask = id => state.tasks.find(item => item.emp === id && item.col === 1 && item.auto)?.title || employee(id)[4];
-const officeRoutes = [
-  'M50 0 V26 H16 V58', 'M50 0 V38 H41 V58',
-  'M50 0 V38 H65 V58', 'M50 0 V26 H89 V58'
-];
+// 办公室场景 B：工位坐标为底图（16:9）上的百分比，缩放时热区与画面保持对齐
+const officeSeats = {
+  'Hobi':[50.2,24.1],'小兰':[10.4,46.2],'小D':[15.6,50.5],'小韩':[15.7,40.0],'小渠':[8.2,66.6],'小客':[14.4,70.7],'小图':[20.6,74.9],'小站':[26.8,79.0],'小美':[22.4,34.1],'小X':[27.3,38.3],'小艺':[21.3,44.6],'小达':[39.7,69.5],'小法':[34.4,44.0],'小审':[40.0,48.6],'小证':[32.1,57.4],'小价':[56.5,53.4],'财务':[61.9,43.1],'小关':[60.3,71.9],'小楠':[71.5,36.4],'翻译秘书':[79.5,41.0],'小U':[85.9,45.8],'小文':[79.9,51.6]
+};
+const officeZones = [['总控室',50.2,8.2],['运营部',9.7,32.4],['内容与设计部',26.3,24.7],['合规与财务部',46.9,63.0],['行政支持部',81.0,27.0]];
+const officeStaticBubbles = new Set(['Hobi','小D','小法','翻译秘书']);
+const officeTaskList = id => {
+  const row = employee(id);
+  return [...new Set([officeTask(id), row[7], row[8]].filter(text => text && text !== '—'))];
+};
 
 function workstation(row, id, index) {
-  const [, role, , status] = row;
+  const [dept, role, , status] = row;
   const pending = status === '待上线';
   const working = status === '工作中';
-  const label = escape(`${row[9]} · ${role} · ${status}`);
+  const name = row[9];
+  const [x, y] = officeSeats[name] || [50,50];
+  const label = escape(`${name} · ${role} · ${status}`);
+  const tasks = working ? officeTaskList(id) : [];
+  const pos = `style="--x:${x}%;--y:${y}%;--seat-delay:${index * -1.9}s"`;
   return button(`
-    <span class="office-desk" aria-hidden="true">
-      <span class="office-monitor"></span><span class="office-keyboard"></span>
-    </span>
-    ${pending ? '' : avatar(id)}
-    <span class="office-name">${escape(row[9])}</span>
-    ${pending ? '<small>筹建中</small>' : ''}
-    ${working ? `<span class="office-task" aria-hidden="true">${escape(officeTask(id))}</span>` : ''}
-  `, 'employee', id, `office-seat ${working ? 'working' : pending ? 'unavailable' : 'idle'}`,
-  `type="button" title="${label}" aria-label="${label}" style="--seat-delay:${index * -1.35}s"`);
+    ${pending ? '<span class="office-slot" aria-hidden="true"></span>' : avatar(id)}
+    <span class="office-name">${escape(name)}</span>
+  `, 'employee', id, `office-seat ${id === 0 ? 'office-chief ' : ''}${working ? 'working' : pending ? 'unavailable' : 'idle'}`,
+  `type="button" title="${label}" aria-label="${label}" data-dept="${escape(dept)}" ${pos}`)
+  + (working && id !== 0 ? `<span class="office-screen" aria-hidden="true" ${pos}></span>` : '')
+  + (working ? `<span class="office-task ${id === 0 ? 'office-chief-task ' : ''}${officeStaticBubbles.has(name) ? 'static-show' : ''}" data-seat="${id}" data-tasks="${escape(JSON.stringify(tasks))}" aria-hidden="true" ${pos}>${escape(tasks[0] || '')}</span>` : '');
 }
 
 function officeOverview() {
-  const rooms = departments.slice(1).map((dept, index) => {
-    const staff = data.employees.map((row, id) => ({row,id})).filter(({row}) => row[0] === dept);
-    return `<section class="office-room" style="--desk-columns:${Math.ceil(staff.length / 2)}">
-      <h3>${dept}<span>${staff.length} 人</span></h3>
-      <div class="office-seats">${staff.map(({row,id}, i) => workstation(row, id, i + index)).join('')}</div>
-    </section>`;
-  });
+  const seats = data.employees.map((row, id) => workstation(row, id, id)).join('');
+  const zones = officeZones.map(([name,x,y]) => {
+    const count = name === '总控室' ? 1 : data.employees.filter(row => row[0] === name).length;
+    return `<span class="office-zone" style="--x:${x}%;--y:${y}%">${name}<b>${count} 人</b></span>`;
+  }).join('');
   return `<section class="office-overview" aria-labelledby="office-title">
     <header><h2 id="office-title">办公室实时俯视</h2><small>实时状态为示意</small></header>
-    <div class="office-floor">
-      <div class="office-command">${workstation(employee(0), 0, 0)}<span>总控</span></div>
-      <svg class="office-network" viewBox="0 0 100 58" preserveAspectRatio="none" aria-hidden="true">
-        ${officeRoutes.map((path, i) => `<path id="office-route-${i}" d="${path}" vector-effect="non-scaling-stroke"/>
-          <ellipse class="office-flow" rx=".19" ry="6" style="offset-path:url(#office-route-${i});--flow-delay:${-i * 1.35}s"/>`).join('')}
-      </svg>
-      <div class="office-rooms">${rooms.join('')}</div>
-    </div>
+    <div class="office-stage"><div class="office-canvas">
+      <img class="office-bg" src="assets/img/office_scene_b.webp" alt="" decoding="async">
+      ${zones}${seats}
+    </div></div>
   </section>`;
 }
 
@@ -703,8 +704,8 @@ function send(text) {
   const plan = taskPlan(text);
   const task = {id:state.serial++,title:plan.title,emp:id,col:1,due:day(),priority:1,desc:text,steps:plan.steps,auto:true};
   state.tasks.unshift(task);
-  const officeBubble = $(`.office-seat[data-id="${id}"] .office-task`);
-  if (officeBubble) officeBubble.textContent = officeTask(id);
+  const officeBubble = $(`.office-task[data-seat="${id}"]`);
+  if (officeBubble) { officeBubble.textContent = officeTask(id); officeBubble.dataset.tasks = JSON.stringify(officeTaskList(id)); }
   if (route === 'board') render();
   setTimeout(() => {
     if (state !== session) return;
@@ -1034,6 +1035,14 @@ function syncActivity() {
   else activityAnimation.pause();
 }
 
+document.addEventListener('animationiteration', event => {
+  const bubble = event.target;
+  if (!bubble.matches?.('.office-task[data-tasks]')) return;
+  let tasks; try { tasks = JSON.parse(bubble.dataset.tasks); } catch { return; }
+  if (tasks.length < 2) return;
+  const next = (tasks.indexOf(bubble.textContent) + 1) % tasks.length;
+  bubble.textContent = tasks[next];
+});
 const loopSelector = '.hero, .activity-window, .status.live i, .office-overview, .thinking-dots i';
 const loopObserver = new IntersectionObserver(entries => {
   for (const {target,isIntersecting} of entries) {

@@ -768,105 +768,77 @@ body:not([data-route="home"]):not([data-route="board"]) .page-heading,
 .staff-avatar[data-status="待命"] i {background:var(--gold)}
 .employee-top .staff-avatar {grid-area:1/1/3/2;width:60px;height:60px;font-size:22px}
 
-/* 办公室实时俯视 */
+/* 办公室实时俯视 · 场景 B（等距 3D 底图 + 百分比定位叠加层） */
 .office-overview {
-  height:338px;margin-bottom:20px;padding:13px 16px 15px;border:1px solid var(--org-line);
+  height:560px;margin-bottom:20px;padding:13px 16px 15px;border:1px solid var(--org-line);
   border-radius:14px;background:#1a1613;display:grid;grid-template-rows:auto minmax(0,1fr);gap:8px;
 }
 .office-overview > header {display:flex;align-items:center;justify-content:space-between;gap:8px}
 .office-overview h2 {font-size:17px;color:var(--text);line-height:1.3}
 .office-overview header small {font-size:12px;color:var(--text-3)}
-.office-floor {
-  position:relative;min-height:0;isolation:isolate;border:1px solid var(--line);
-  border-radius:9px;padding:102px 10px 10px;
-  background:
-    radial-gradient(ellipse at 50% 9%,rgba(185,144,84,.18),transparent 49%),
-    repeating-linear-gradient(90deg,rgba(185,144,84,.07) 0 1px,transparent 1px 24px),
-    repeating-linear-gradient(0deg,rgba(185,144,84,.07) 0 1px,transparent 1px 24px),#120f0d;
+.office-stage {
+  position:relative;min-height:0;container-type:size;display:grid;place-items:center;overflow:hidden;
+  border:1px solid var(--line);border-radius:10px;
+  background:radial-gradient(ellipse at 50% 45%,#211c19 0,#120f0d 70%);
 }
-.office-command {
-  position:absolute;top:9px;left:50%;transform:translateX(-50%);width:168px;
-  display:grid;justify-items:center;z-index:2;border:1px solid var(--org-line);
-  border-radius:8px;background:#2a1f17;box-shadow:0 3px 0 #120f0d,0 0 23px rgba(185,144,84,.17);
+.office-canvas {position:relative;width:min(100cqw,calc(100cqh * 1240 / 610));aspect-ratio:1240/610;isolation:isolate}
+.office-bg {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;
+  -webkit-mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 75%,transparent 100%);
+  mask-image:radial-gradient(ellipse 75% 80% at 50% 50%,#000 75%,transparent 100%)}
+.office-zone {
+  position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:1;pointer-events:none;
+  display:flex;gap:6px;align-items:baseline;padding:2px 9px;border:1px solid rgba(216,183,126,.45);border-radius:999px;
+  background:rgba(18,15,13,.78);color:var(--gold-hi);font-size:12px;font-weight:600;line-height:18px;white-space:nowrap;
 }
-.office-command > span {font-size:12px;color:var(--gold-hi);line-height:17px}
-.office-command .office-seat {width:122px;height:62px}
-.office-command .office-task {top:2px}
-.office-network {position:absolute;top:84px;left:10px;width:calc(100% - 20px);height:19px;pointer-events:none;z-index:-1}
-.office-network path {fill:none;stroke:rgba(185,144,84,.45);stroke-width:1}
-.office-network .office-flow {
-  fill:#f0c987;offset-rotate:0deg;
-  animation:office-transfer 5.5s linear infinite;animation-delay:var(--flow-delay);
-}
-.office-rooms {display:grid;grid-template-columns:4fr 2fr 3fr 2.8fr;gap:8px;height:100%}
-.office-room {
-  min-width:0;position:relative;padding:5px 5px 6px;border:1px solid var(--org-line);
-  border-radius:7px;background:linear-gradient(145deg,rgba(185,144,84,.09),transparent 70%),#211c19;
-  box-shadow:0 3px 0 #120f0d,inset 0 1px 0 rgba(216,183,126,.2);
-}
-.office-room h3 {
-  display:flex;justify-content:space-between;gap:4px;margin:0 3px 4px;padding:0 15px 4px 0;
-  border-bottom:1px solid var(--line);color:var(--gold-hi);font-size:13px;white-space:nowrap;
-}
-.office-room h3 span {font-size:12px;color:var(--text-2)}
-.office-room::after {
-  content:'';position:absolute;right:7px;top:8px;width:10px;height:11px;
-  border-radius:70% 28% 68% 30%;background:linear-gradient(135deg,#6fa884,#a9d8b0);
-  transform:rotate(25deg);box-shadow:0 2px 0 #5a4535;
-}
-.office-seats {display:grid;grid-template-columns:repeat(var(--desk-columns),minmax(0,1fr));gap:3px 5px}
+.office-zone b {font-weight:500;color:var(--text-2)}
 .office-seat {
-  position:relative;display:grid;justify-items:center;align-content:end;isolation:isolate;
-  min-width:0;height:63px;padding:2px 1px;border:1px solid transparent;border-radius:5px;
-  background:none;color:var(--text);font:inherit;cursor:pointer;
+  position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);z-index:2;
+  display:grid;justify-items:center;gap:2px;padding:0;border:0;background:none;color:var(--text);font:inherit;cursor:pointer;
 }
-.office-seat:hover,.office-seat:focus-visible {border-color:var(--gold-hi);outline:0}
-.office-seat .staff-avatar {width:34px;height:34px;font-size:13px}
-.office-name {max-width:100%;color:inherit;font-size:12px;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.office-desk {
-  position:absolute;z-index:-1;top:17px;left:8%;width:84%;height:26px;border:1px solid var(--org-line);
-  border-radius:4px;transform:skewX(-9deg);background:linear-gradient(150deg,#5a4535,#2a211b);
-  box-shadow:0 3px 0 #1a130f;
+.office-seat:hover,.office-seat:focus-visible {z-index:5;outline:0}
+.office-seat .staff-avatar {width:32px;height:32px;font-size:13px;border-color:rgba(216,183,126,.75);
+  box-shadow:0 2px 8px rgba(0,0,0,.55);transition:transform .2s ease}
+.office-seat:hover .staff-avatar,.office-seat:focus-visible .staff-avatar {transform:scale(1.12);border-color:var(--gold-hi)}
+.office-seat:focus-visible .office-name {outline:1px solid var(--gold-hi)}
+.office-chief .staff-avatar {width:42px;height:42px;border-width:2px;border-color:var(--gold-hi);box-shadow:0 0 14px rgba(216,183,126,.45)}
+.office-name {
+  padding:0 6px;border-radius:9px;background:rgba(18,15,13,.82);font-size:12px;line-height:17px;white-space:nowrap;color:#f7efe6;
 }
-.office-monitor {
-  position:absolute;top:3px;left:7px;width:19%;height:10px;border:1px solid #120f0d;
-  border-radius:2px;background:#4b4036;box-shadow:0 2px 0 #1a130f;
+.office-chief .office-name {color:var(--gold-hi)}
+.office-name small {font-size:12px;color:var(--text-3)}
+.office-screen {
+  position:absolute;left:var(--x);top:var(--y);width:24px;height:16px;margin:18px 0 0 14px;border-radius:50%;z-index:1;pointer-events:none;
+  background:radial-gradient(closest-side,rgba(240,201,135,.8),rgba(240,201,135,0));mix-blend-mode:screen;
+  animation:office-screen 3.2s ease-in-out infinite;animation-delay:var(--seat-delay);
 }
-.working .office-monitor {background:#d8b77e;box-shadow:0 0 9px rgba(240,201,135,.65)}
-.office-keyboard {position:absolute;left:7px;bottom:4px;width:19%;height:3px;overflow:hidden;background:#1a130f}
-.working .office-keyboard::after {
-  content:'';display:block;height:100%;background:#f0c987;transform-origin:left;
-  animation:office-typing 2.2s ease-in-out infinite;animation-delay:var(--seat-delay);
-}
+.office-chief-task {margin-top:-38px}
 .office-task {
-  position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:1;
-  max-width:100%;width:max-content;padding:0 3px;border:1px solid var(--org-line);border-radius:3px;
-  color:#f1ddb5;background:#2a1f17;font-size:12px;line-height:14px;white-space:nowrap;
-  overflow:hidden;text-overflow:ellipsis;pointer-events:none;
-  animation:office-task-cycle 7.5s ease-in-out infinite;animation-delay:var(--seat-delay);
+  position:absolute;left:var(--x);top:var(--y);margin-top:-32px;transform:translate(-50%,-100%);z-index:4;
+  width:max-content;padding:2px 8px;border:1px solid rgba(216,183,126,.6);border-radius:6px;
+  color:#f1ddb5;background:#2a1f17;font-size:12px;line-height:17px;white-space:nowrap;
+  pointer-events:none;opacity:0;
+  animation:office-task-cycle 11s ease-in-out infinite;animation-delay:var(--seat-delay);
 }
-.office-seat.idle .office-desk,.office-seat.idle .staff-avatar {animation:office-idle 4.5s ease-in-out infinite}
-.office-seat.idle {color:var(--text-2)}
-.office-seat.unavailable {border-style:dashed;border-color:var(--line-2);align-content:center}
-.office-seat.unavailable:hover,.office-seat.unavailable:focus-visible {border-color:var(--gold-hi)}
-.office-seat.unavailable small {font-size:12px;line-height:16px;color:var(--text-3)}
-.office-seat.unavailable .office-desk {display:none}
-:root.motion-off .office-flow {opacity:0}
-:root.motion-off .office-seat.idle .office-desk,
-:root.motion-off .office-seat.idle .staff-avatar {opacity:.72}
+.office-task::after {content:'';position:absolute;left:50%;bottom:-4px;width:6px;height:6px;margin-left:-3px;
+  background:inherit;border-right:1px solid rgba(216,183,126,.6);border-bottom:1px solid rgba(216,183,126,.6);transform:rotate(45deg)}
+.office-seat.idle .staff-avatar {animation:office-idle 4.5s ease-in-out infinite;filter:saturate(.6)}
+.office-seat.idle .office-name {color:var(--text-2)}
+.office-seat.idle .office-name::after {content:' · 待命';color:var(--text-3)}
+.office-slot {
+  display:grid;place-items:center;width:54px;height:24px;border:1px dashed rgba(216,183,126,.6);border-radius:7px;
+  background:rgba(18,15,13,.6);color:var(--text-2);font-size:12px;line-height:1;
+}
+.office-slot::before {content:'筹建中'}
+.office-seat.unavailable {opacity:.62}
+.office-seat.unavailable:hover,.office-seat.unavailable:focus-visible {opacity:1}
+:root.motion-off .office-task {animation:none;opacity:0}
+:root.motion-off .office-task.static-show {opacity:1}
+:root.motion-off .office-screen {animation:none;opacity:.7}
+:root.motion-off .office-seat.idle .staff-avatar {animation:none;opacity:.75}
 
-@keyframes office-transfer {
-  from {offset-distance:0%;opacity:0}
-  10%,90% {opacity:1}
-  to {offset-distance:100%;opacity:0}
-}
-@keyframes office-typing {0%,100% {transform:scaleX(.2)} 65% {transform:scaleX(1)}}
+@keyframes office-screen {0%,100% {opacity:.35} 40% {opacity:1} 55% {opacity:.6} 70% {opacity:.95}}
 @keyframes office-task-cycle {
-  0%,10%,62%,100% {opacity:0;transform:translate(-50%,3px)}
-  20%,52% {opacity:1;transform:translate(-50%,0)}
+  0%,6%,40%,100% {opacity:0;transform:translate(-50%,calc(-100% + 3px))}
+  12%,34% {opacity:1;transform:translate(-50%,-100%)}
 }
-@keyframes office-idle {0%,100% {opacity:.61} 50% {opacity:.88}}
-
-@media(max-width:1340px) {
-  .office-overview {height:362px}
-}
+@keyframes office-idle {0%,100% {opacity:.7} 50% {opacity:.95}}

@@ -1108,13 +1108,14 @@ html:not(.motion-off) :is(.bz-intro,.bz-swap) .bz-step.now i {animation:appear 3
 .fn-meta {font-size:13px;color:var(--fn-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fn-tag {display:inline-flex;align-items:center;margin-left:6px;padding:0 7px;height:20px;border-radius:999px;background:#9AD3AB;color:#16301C;font:600 12px/1 var(--font)}
 .fn-tag.down {background:#C8161D;color:#FFFFFF}
-.fn-mid {display:grid;grid-template-columns:1.1fr 1fr 1.05fr;gap:12px;margin-top:12px}
+.fn-mid {display:grid;grid-template-columns:.9fr 1.15fr;gap:12px;margin-top:12px}
+.fn-pair {display:grid;grid-template-columns:1fr 1.2fr;gap:12px;margin-top:12px}
 .fn-bot {display:grid;grid-template-columns:1.15fr .85fr;gap:12px;margin-top:12px}
 .fn-mid > .fn-block, .fn-bot > .fn-block {min-height:0}
-.fn-wf {display:grid;grid-template-columns:72px minmax(0,1fr) 118px 48px;gap:6px 8px;align-items:center}
+.fn-wf {display:grid;grid-template-columns:72px minmax(0,1fr) 118px 48px;gap:4px 8px;align-items:center}
 .fn-wl {font-size:13px;color:var(--fn-sub)}
 .fn-wl.hi {color:var(--fn-main);font-weight:600}
-.fn-wtrack {position:relative;height:22px;background:var(--fn-inner);border-radius:4px;overflow:hidden}
+.fn-wtrack {position:relative;height:18px;background:var(--fn-inner);border-radius:4px;overflow:hidden}
 .fn-wtrack i {position:absolute;top:0;height:100%;border-radius:4px;transform-origin:left center}
 .fn-wf .num {font:500 13px/1 var(--numeric);color:var(--fn-main);text-align:right;white-space:nowrap}
 .fn-wf .num.profit {color:#9AD3AB;font-weight:600}
@@ -1152,7 +1153,7 @@ html:not(.motion-off) :is(.bz-intro,.bz-swap) .fn-gauge circle:last-of-type {ani
 @keyframes fn-ring {from {stroke-dashoffset:var(--fn-circ, 300)}}
 @container (max-width: 900px) {
   .fn-kpis {grid-template-columns:1fr 1fr}
-  .fn-mid, .fn-bot, .fn-fees, .fn-funnels {grid-template-columns:1fr}
+  .fn-mid, .fn-bot, .fn-fees, .fn-funnels, .fn-pair, .fn-cost {grid-template-columns:1fr}
   .fn-big {font-size:28px}
 }
 @container (max-width: 560px) {
@@ -1163,3 +1164,18 @@ html:not(.motion-off) :is(.bz-intro,.bz-swap) .fn-gauge circle:last-of-type {ani
   .fn-page .page-actions {justify-content:flex-start}
   .fn-big {font-size:26px}
 }
+
+.fn-cost {display:grid;grid-template-columns:132px minmax(0,1fr) 150px;gap:12px;align-items:start;min-width:0}
+.fn-cost .bz-donut {margin:2px auto 0}
+.fn-cost .bz-donut-num {font-size:15px}
+.fn-crows {min-width:0}
+.fn-crow {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) 102px 40px;gap:3px 6px;align-items:center;margin-top:4px}
+.fn-crow .fn-fn {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25;color:var(--fn-main);font-size:13px}
+.fn-crow .fn-subcost {grid-column:1 / -1;display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 10px;padding:1px 0 2px 18px;font-size:12px;color:var(--fn-muted);align-items:center}
+.fn-crow .fn-subcost b {text-align:right;color:var(--fn-main);font:500 12px var(--numeric);white-space:nowrap}
+.fn-crow .fn-subcost span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fn-crow .fn-subcost b {text-align:right;color:var(--fn-main);font:500 12px var(--numeric);white-space:nowrap}
+.fn-units {display:flex;flex-direction:column;gap:8px;min-width:0}
+.fn-units .fn-big {font-size:24px;margin:4px 0 2px}
+.fn-cap {margin:8px 0 0;font-size:13px;color:var(--fn-muted);line-height:1.45}
+.fn-be {margin-top:8px;text-align:center;font-size:13px;color:var(--fn-sub)}

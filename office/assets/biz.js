@@ -1,7 +1,8 @@
 'use strict';
-// 经营数据三页：销售详情 / 库存供应链 / 产品与竞品。依赖 app.js 的全局工具函数（调用时才使用）。数据全部来自 data.js 的 officeData.biz。
+// 经营数据四页：销售详情 / 库存供应链 / 产品与竞品 / 财务分析。依赖 app.js 的全局工具函数（调用时才使用）。数据全部来自 data.js 的 officeData.biz。
 const bizState = {salesType:'全部', salesPeriod:'本周', salesDetailAll:false, wh:'全部仓', skuAll:false,
-  prodPeriod:'本周', prodChannel:'全渠道', prodMetric:'销售额', feedType:'全部', deferred:{}};
+  prodPeriod:'本周', prodChannel:'全渠道', prodMetric:'销售额', feedType:'全部', deferred:{},
+  finPeriod:'本月', finType:'全部'};
 const bizMoney = v => '₸ ' + number(Math.round(v));
 const bizPct = (v, d = 1) => (v * 100).toFixed(d) + '%';
 const bizDelta = (v, goodWhenDown = false) => {
@@ -239,4 +240,186 @@ const bizActions = {
     $(`[data-act="biz-defer"][data-id="${k}"]`)?.focus({preventScroll:true});
     toast(bizState.deferred[k] ? '已标记稍后处理' : '已恢复为待处理');
   },
+  'biz-fin-period':el => { bizState.finPeriod = el.dataset.id; bizRerender(); },
+  'biz-fin-type':el => { bizState.finType = el.dataset.id; bizRerender(); },
 };
+
+/* ---------- 财务分析 ---------- */
+function financeScope() {
+  const F = data.biz.finance, colors = data.biz.colors;
+  const period = bizState.finPeriod, type = bizState.finType, season = period !== '本月';
+  const chans = F.ch.filter(([, typ]) => type === '全部' || typ === type).map(([name, typ, sm, om, sq, oq]) => {
+    const sales = season ? sq : sm, orders = season ? oq : om;
+    const fee = Math.round(sales * F.feeRate[name] / 100);
+    return {name, typ, sales, orders, fee, color: colors[name], rate: F.feeRate[name]};
+  });
+  const sales = chans.reduce((s, c) => s + c.sales, 0);
+  const orders = chans.reduce((s, c) => s + c.orders, 0);
+  const fees = chans.reduce((s, c) => s + c.fee, 0);
+  const cogs = Math.round(sales * F.cogsRate);
+  const adsRows = F.ads.filter(([, typ]) => type === '全部' || typ === type).map(([name, typ, am, aa, qm, qa]) => {
+    const spend = season ? qm : am, attr = season ? qa : aa;
+    return {name, typ, spend, attr, roas: spend ? attr / spend : 0};
+  });
+  const ads = adsRows.reduce((s, c) => s + c.spend, 0);
+  const attr = adsRows.reduce((s, c) => s + c.attr, 0);
+  const logi = Math.round(sales * F.logiRate);
+  const pack = Math.round(sales * F.packRate);
+  const fixedAll = F.periodFixed[period];
+  const fullSales = F.ch.reduce((s, c) => s + (season ? c[4] : c[2]), 0);
+  const fixed = Math.round(fixedAll * sales / (fullSales || 1));
+  const other = logi + pack + fixed;
+  const profit = sales - cogs - fees - ads - other;
+  const costs = cogs + fees + ads + other;
+  const roi = costs ? profit / costs * 100 : 0;
+  const variable = cogs + fees + logi + pack;
+  const cm = sales ? 1 - variable / sales : 0;
+  const be = cm > 0 ? Math.round((fixed + ads) / cm) : 0;
+  const share = (type === '全部') ? 1 : ads / (season
+    ? F.ads.reduce((s, r) => s + r[4], 0)
+    : F.ads.reduce((s, r) => s + r[2], 0) || 1);
+  const scaleRows = (rows, k) => rows.map(([n, v]) => [n, Math.max(0, Math.round(v * k))]);
+  let media = F.media[period];
+  let web = type === '线下' ? null : F.web[period];
+  if (type !== '全部' && media) media = scaleRows(media, share);
+  return {F, period, type, chans, sales, orders, fees, cogs, ads, adsRows, attr, other, profit, roi, be, logi, pack, fixed,
+    purch: F.purchases[period], stock: F.stock, media, web, compare: F.compare[period], range: F.range[period]};
+}
+
+function fnGauge(pct, label, value, tone, size = 100, track = 12, tick) {
+  const r = (size - 22) / 2, c = 2 * Math.PI * r, mid = size / 2;
+  const off = c * (1 - Math.max(0, Math.min(pct, 1)));
+  let mark = '';
+  if (tick != null) {
+    const ang = (-90 + 360 * tick) * Math.PI / 180;
+    const x1 = mid + (r - track / 2 - 2) * Math.cos(ang), y1 = mid + (r - track / 2 - 2) * Math.sin(ang);
+    const x2 = mid + (r + track / 2 + 4) * Math.cos(ang), y2 = mid + (r + track / 2 + 4) * Math.sin(ang);
+    mark = `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#F7EFE6" stroke-width="2" stroke-linecap="round"/>`;
+  }
+  return `<div class="fn-gauge"><svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
+    <circle cx="${mid}" cy="${mid}" r="${r}" fill="none" stroke="#2A2421" stroke-width="${track}"/>
+    <circle cx="${mid}" cy="${mid}" r="${r}" fill="none" stroke="${tone}" stroke-width="${track}" stroke-linecap="round"
+      stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}" transform="rotate(-90 ${mid} ${mid})"/>${mark}</svg>
+    <div class="fn-gv">${value}</div><div class="fn-gl">${label}</div></div>`;
+}
+
+function fnForecast(F, W = 520, H = 248) {
+  const labels = F.forecast.labels, vals = F.forecast.values, n = labels.length;
+  const pl = 44, pr = 40, pt = 20, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  const ymin = -40e6, ymax = 16e6;
+  const X = i => pl + iw * i / (n - 1);
+  const Y = v => pt + ih * (1 - (v - ymin) / (ymax - ymin));
+  const g = [];
+  for (const tick of [-40e6, -20e6, 0, 10e6]) {
+    const y = Y(tick);
+    g.push(`<line x1="${pl}" x2="${W - pr}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2A2421" stroke-width="1"/>`);
+    g.push(`<text x="${pl - 6}" y="${y + 4}" text-anchor="end" class="fn-axis">${tick ? tick / 1e6 + 'M' : '0'}</text>`);
+  }
+  const z = Y(0);
+  g.push(`<line x1="${pl}" x2="${W - pr}" y1="${z.toFixed(1)}" y2="${z.toFixed(1)}" stroke="#D9C8B4" stroke-width="1" stroke-dasharray="4 3"/>`);
+  const path = 'M' + vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L');
+  g.push(`<path d="${path} L${X(n - 1).toFixed(1)},${z.toFixed(1)} L${X(0).toFixed(1)},${z.toFixed(1)} Z" fill="#D4A85A" fill-opacity=".22"/>`);
+  g.push(`<path class="bz-line" d="${path}" pathLength="1" fill="none" stroke="#D4A85A" stroke-width="3" stroke-linejoin="round"/>`);
+  labels.forEach((lab, i) => g.push(`<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="fn-axis">${lab}</text>`));
+  const iNov = 1, x = X(iNov), y = Y(vals[iNov]);
+  g.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#D4A85A" stroke="#1A1613" stroke-width="2"/>`);
+  const iMay = 7, iJun = 8, t = Math.abs(vals[iMay]) / (Math.abs(vals[iMay]) + vals[iJun]);
+  const xc = X(iMay) + (X(iJun) - X(iMay)) * t;
+  g.push(`<line x1="${xc.toFixed(1)}" x2="${xc.toFixed(1)}" y1="${pt}" y2="${pt + ih}" stroke="#9AD3AB" stroke-width="1.5" stroke-dasharray="3 3"/>`);
+  g.push(`<circle cx="${xc.toFixed(1)}" cy="${z.toFixed(1)}" r="5.5" fill="#9AD3AB" stroke="#1A1613" stroke-width="2"/>`);
+  g.push(`<text x="${xc.toFixed(1)}" y="${pt + 14}" text-anchor="middle" class="fn-lab">回本 ${F.forecast.when}</text>`);
+  const x6 = X(iJun), y6 = Y(vals[iJun]);
+  g.push(`<circle cx="${x6.toFixed(1)}" cy="${y6.toFixed(1)}" r="3.5" fill="#9AD3AB" stroke="#1A1613" stroke-width="2"/>`);
+  g.push(`<text x="${Math.min(x6 + 8, W - pr).toFixed(1)}" y="${(y6 - 8).toFixed(1)}" class="fn-lab">${bizMoney(F.forecast.june)}</text>`);
+  return `<svg class="fn-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="累计资金回本预测">${g.join('')}</svg>`;
+}
+
+function fnFunnel(title, steps, color) {
+  const top = Math.max(...steps.map(s => s[1]), 1);
+  const rows = steps.map(([name, val]) => {
+    const w = Math.max(16, val / top * 100);
+    return `<span class="fn-fn">${name}</span><div class="fn-track"><i style="width:${w.toFixed(1)}%;background:${color}"></i></div><b class="num">${number(val)}</b>`;
+  }).join('');
+  return `<div class="fn-funnel"><div class="fn-k">${title}</div><div class="fn-fun">${rows}</div></div>`;
+}
+
+function financePage() {
+  const M = financeScope(), F = M.F, type = M.type;
+  const salesMeta = M.compare != null && type === '全部'
+    ? `${bizDelta(M.compare)}较上月同期 · 订单 ${number(M.orders)}`
+    : `订单 ${number(M.orders)}`;
+  const kpis = `<div class="fn-kpis">
+    <div class="fn-inner"><div class="fn-k">本月经营利润 ${M.profit >= 0 ? '<span class="fn-tag">盈利 ↑</span>' : '<span class="fn-tag down">亏损 ↓</span>'}</div>
+      <div class="fn-big ${M.profit >= 0 ? 'profit' : 'loss'}"><small>₸</small>${bizCounter(M.profit)}</div>
+      <div class="fn-meta">综合 ROI ${M.roi.toFixed(1)}%${M.be && M.sales >= M.be ? ' · 已过盈亏平衡' : ''}</div></div>
+    <div class="fn-inner"><div class="fn-k">${bizDot('#D4A85A')}销售额</div>
+      <div class="fn-big gold"><small>₸</small>${bizCounter(M.sales)}</div>
+      <div class="fn-meta">${salesMeta}</div></div>
+    <div class="fn-inner"><div class="fn-k">本期进货（含在途 ${number(F.stock.transitQty)} 件）</div>
+      <div class="fn-big"><small>₸</small>${bizCounter(M.purch.total)}</div>
+      <div class="fn-meta">已入库 ${number(M.purch.inbound)} · 在途 ${number(M.purch.transit)}</div></div>
+    <div class="fn-inner"><div class="fn-k">${bizDot('#9CC0A4')}库存货值</div>
+      <div class="fn-big"><small>₸</small>${bizCounter(M.stock.value)}</div>
+      <div class="fn-meta">在库 ${number(M.stock.qty)} 件 · 周转 ${M.stock.turn} 天</div></div>
+  </div>`;
+
+  const steps = [
+    ['销售额', M.sales, 0, '#D4A85A', false],
+    ['货品成本', M.cogs, M.sales - M.cogs, '#7A8EA8', true],
+    ['平台扣点', M.fees, M.sales - M.cogs - M.fees, '#C7B3E3', true],
+    ['广告费', M.ads, M.sales - M.cogs - M.fees - M.ads, '#8C8178', true],
+    ['其他费用', M.other, M.profit, '#C4924A', true],
+    ['经营利润', M.profit, 0, '#9CC0A4', false],
+  ];
+  const wf = `<div class="fn-wf">${steps.map(([name, amt, start, col, minus]) => {
+    const left = M.sales ? start / M.sales * 100 : 0, width = M.sales ? Math.abs(amt) / M.sales * 100 : 0;
+    const cls = name === '经营利润' ? (M.profit >= 0 ? 'profit' : 'loss') : '';
+    return `<span class="fn-wl${name === '销售额' || name === '经营利润' ? ' hi' : ''}">${name}</span>
+      <div class="fn-wtrack"><i class="bz-bar-i" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${col}"></i></div>
+      <b class="num ${cls}">${minus ? '− ' : ''}${bizMoney(Math.abs(amt))}</b>
+      <span class="fn-wp num">${M.sales ? (Math.abs(amt) / M.sales * 100).toFixed(1) : '0.0'}%</span>`;
+  }).join('')}</div>`;
+
+  const roas = M.ads ? M.attr / M.ads : 0;
+  const bePct = M.be ? M.sales / M.be * 100 : 0;
+  const gauges = `<div class="fn-gauges">
+    ${fnGauge(M.roi / 40, '综合 ROI', M.roi.toFixed(1) + '%', '#D4A85A')}
+    ${fnGauge(Math.min(roas / 5, 1), '广告 ROI（ROAS）', roas.toFixed(2), '#C4924A')}
+    ${fnGauge(Math.min(bePct / 200, 1), '盈亏平衡完成度', (bePct || 0).toFixed(0) + '%', '#9AD3AB', 100, 12, 0.5)}
+  </div>`;
+
+  const feeRows = M.chans.map(c => `<tr><td>${bizDot(c.color)} <b>${c.name}</b></td><td>${c.typ}</td>
+    <td class="r num">${bizMoney(c.sales)}</td><td class="r num">${c.rate}%</td>
+    <td class="r num"><b>${bizMoney(c.fee)}</b></td></tr>`).join('');
+  const fees = `<div><div class="fn-k">平台扣点 ${bizMoney(M.fees)}</div>
+    <div class="fn-scroll"><table class="fn-table"><thead><tr><th>渠道</th><th>类型</th><th class="r">销售额</th><th class="r">费率</th><th class="r">扣点</th></tr></thead>
+    <tbody>${feeRows}</tbody>
+    <tfoot><tr><td><b>合计</b></td><td></td><td class="r num"><b>${bizMoney(M.sales)}</b></td><td></td><td class="r num"><b>${bizMoney(M.fees)}</b></td></tr></tfoot></table></div></div>`;
+  const adMax = Math.max(...M.adsRows.map(r => r.spend), 1);
+  const adColors = ['#D4A85A','#7A8EA8','#C7B3E3','#8C8178'];
+  const ads = `<div><div class="fn-k">广告费 ${bizMoney(M.ads)} · 归因 ${bizMoney(M.attr)}</div>
+    ${M.adsRows.map((r, i) => `<div class="fn-adrow"><span>${r.name}</span>${bizBar(r.spend / adMax * 100, adColors[i % adColors.length], 'thick')}<span class="num">${bizMoney(r.spend)}</span><b class="num">${r.roas.toFixed(2)}</b></div>`).join('')}</div>`;
+
+  const mediaTitle = '媒体线索' + (M.media && M.media[0] ? ' · 曝光 ' + number(M.media[0][1]) : '');
+  const mediaSteps = M.media ? M.media.filter(([n]) => n !== '曝光') : [];
+  const funnels = type === '线下'
+    ? `<div class="fn-funnels">${fnFunnel('线下成交', M.chans.map(c => [c.name === '批发 / 经销' ? '批发' : c.name, c.orders]), '#9CC0A4')}</div>`
+    : `<div class="fn-funnels">${fnFunnel(mediaTitle, mediaSteps, '#7A8EA8')}${fnFunnel('店铺转化', M.web, '#D4A85A')}</div>`;
+
+  const tools = bizSeg(['本月','本季','累计'], M.period, 'biz-fin-period', '时间范围')
+    + bizSeg(['全部','线上','线下'], M.type, 'biz-fin-type', '渠道类型') + bizDemo();
+  const kpiLabel = M.period === '本月' ? '本月经营利润' : (M.period + '经营利润');
+
+  return `<div class="bz-page fn-page">${heading('财务分析', M.period + ' · ' + M.range, tools)}
+    <section class="fn-block" data-tone="gold"><div class="fn-h"><span>01</span><h2>本期总览</h2></div>${kpis.replace('本月经营利润', kpiLabel)}</section>
+    <div class="fn-mid">
+      <section class="fn-block" data-tone="amber"><div class="fn-h"><span>02</span><h2>损益结构</h2></div>${wf}</section>
+      <section class="fn-block" data-tone="mint"><div class="fn-h"><span>03</span><h2>回报与平衡</h2></div>${gauges}</section>
+      <section class="fn-block" data-tone="gold"><div class="fn-h"><span>06</span><h2>回本预测 · ${F.forecast.when}</h2></div><div class="fn-k" style="margin:-4px 0 6px">11 月末资金缺口 ${bizMoney(F.forecast.gap)}</div>${fnForecast(F)}</section>
+    </div>
+    <div class="fn-bot">
+      <section class="fn-block" data-tone="lilac"><div class="fn-h"><span>04</span><h2>费用明细</h2></div><div class="fn-fees">${fees}${ads}</div></section>
+      <section class="fn-block" data-tone="steel"><div class="fn-h"><span>05</span><h2>转化漏斗</h2></div>${funnels}</section>
+    </div>
+  </div>`;
+}

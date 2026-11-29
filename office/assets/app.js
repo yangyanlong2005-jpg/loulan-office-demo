@@ -1,8 +1,8 @@
 'use strict';
 const data = window.officeData;
 const $ = (selector, root = document) => root.querySelector(selector);
-const routes = {home:['首页总览','home'],team:['数字员工','team'],board:['任务看板','board'],sales:['销售详情','coin'],stock:['库存供应链','cube'],products:['产品与竞品','rising'],files:['交付物库','file'],inbox:['消息通知','bell']};
-const bizRoutes = ['sales','stock','products'];
+const routes = {home:['首页总览','home'],team:['数字员工','team'],board:['任务看板','board'],sales:['销售详情','coin'],stock:['库存供应链','cube'],products:['产品与竞品','rising'],finance:['财务分析','ledger'],files:['交付物库','file'],inbox:['消息通知','bell']};
+const bizRoutes = ['sales','stock','products','finance'];
 const paths = {
   chevron:'M6 9l6 6 6-6',
   home:'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
@@ -18,6 +18,7 @@ const paths = {
   plus:'M12 5v14M5 12h14', clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0 M12 7v5l3 2',
   tool:'M8 8h8v8H8z M4 9h4m-4 6h4m8-6h4m-4 6h4M9 4v4m6-4v4m-6 8v4m6-4v4',
   table:'M4 5h16v14H4z M4 10h16M4 14h16M10 5v14',
+  ledger:'M4 5h16v14H4z M8 9h8M8 13h5',
   script:'M5 4h14v16H5z M9 9l5 3-5 3z',
   bag:'M5 8h14l2 13H3z M8 9V6a4 4 0 0 1 8 0v3',
   coin:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20 M7 8h10M7 11h10M12 11v7',
@@ -512,7 +513,7 @@ function render(animate = false) {
   renderNav();
   document.body.dataset.route = route;
   $('#view').classList.remove('chart-intro','first-view','route-enter','bz-intro','bz-swap');
-  $('#view').innerHTML = ({home,team,board,files,inbox,sales:salesPage,stock:stockPage,products:productsPage})[route]();
+  $('#view').innerHTML = ({home,team,board,files,inbox,sales:salesPage,stock:stockPage,products:productsPage,finance:financePage})[route]();
   if (!['home','board',...bizRoutes].includes(route)) $('#view').insertAdjacentHTML('beforeend',slogan());
   renderFeed();
   if (motionAllowed()) {

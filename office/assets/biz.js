@@ -265,34 +265,36 @@ function financeScope() {
   const attr = adsRows.reduce((s, c) => s + c.attr, 0);
   const first = Math.round(sales * F.firstMileRate);
   const last = Math.round(sales * F.lastMileRate);
-  const duty = Math.round(cogs * F.dutyRate);
-  const importTax = Math.round(cogs * F.importTaxRate);
-  const taxImport = duty + importTax;
   const fullSales = F.ch.reduce((s, c) => s + (season ? c[4] : c[2]), 0);
-  const fixedAll = Math.round(F.periodFixed[period] * sales / (fullSales || 1));
-  const other = fixedAll - taxImport;
-  const pbt = sales - cogs - first - last - taxImport - fees - ads - other;
+  const share = sales / (fullSales || 1);
+  const importValue = Math.round(F.purchases[period].total * share);
+  const outputVat = Math.round(sales * F.vatRate);
+  const netSales = sales - outputVat;
+  const inputVat = Math.round(importValue * F.importVatRate);
+  const vatPayable = outputVat - inputVat;
+  const other = Math.round(F.periodFixed[period] * share);
+  const pbt = netSales - cogs - first - last - fees - ads - other;
   const cit = pbt > 0 ? Math.round(pbt * F.citRate) : 0;
-  const tax = taxImport + cit;
+  const tax = cit + Math.max(0, vatPayable);
   const profit = pbt - cit;
-  const costs = sales - profit;
+  const costs = cogs + first + last + fees + ads + other + tax;
   const roi = costs ? profit / costs * 100 : 0;
-  const variable = cogs + first + last + taxImport + fees;
-  const cm = sales ? 1 - variable / sales : 0;
+  const variable = cogs + first + last + fees;
+  const cm = sales ? netSales / sales - variable / sales : 0;
   const be = cm > 0 ? Math.round((other + ads) / cm) : 0;
-  const pieces = Math.max(1, Math.round(F.pieces[period] * sales / (fullSales || 1)));
+  const pieces = Math.max(1, Math.round(F.pieces[period] * share));
   const perOrder = orders ? Math.round(costs / orders) : 0;
   const perPiece = Math.round(costs / pieces);
-  const share = (type === '全部') ? 1 : ads / (season
+  const mediaShare = (type === '全部') ? 1 : ads / (season
     ? F.ads.reduce((s, r) => s + r[4], 0)
     : F.ads.reduce((s, r) => s + r[2], 0) || 1);
   const scaleRows = (rows, k) => rows.map(([n, v]) => [n, Math.max(0, Math.round(v * k))]);
   let media = F.media[period];
   let web = type === '线下' ? null : F.web[period];
-  if (type !== '全部' && media) media = scaleRows(media, share);
+  if (type !== '全部' && media) media = scaleRows(media, mediaShare);
   return {F, period, type, chans, sales, orders, fees, cogs, ads, adsRows, attr,
-    first, last, duty, importTax, taxImport, tax, cit, other, pbt, profit, costs, roi, be,
-    pieces, perOrder, perPiece,
+    first, last, other, importValue, outputVat, netSales, inputVat, vatPayable, tax, cit,
+    pbt, profit, costs, roi, be, pieces, perOrder, perPiece,
     purch: F.purchases[period], stock: F.stock, media, web, compare: F.compare[period], range: F.range[period]};
 }
 
@@ -315,8 +317,8 @@ function fnGauge(pct, label, value, tone, size = 100, track = 12, tick) {
 
 function fnForecast(F, W = 520, H = 248) {
   const labels = F.forecast.labels, vals = F.forecast.values, n = labels.length;
-  const pl = 44, pr = 40, pt = 20, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
-  const ymin = -40e6, ymax = 16e6;
+  const pl = 44, pr = 28, pt = 22, pb = 26, iw = W - pl - pr, ih = H - pt - pb;
+  const ymin = F.forecast.ymin || -50e6, ymax = F.forecast.ymax || 12e6;
   const X = i => pl + iw * i / (n - 1);
   const Y = v => pt + ih * (1 - (v - ymin) / (ymax - ymin));
   const g = [];
@@ -330,12 +332,13 @@ function fnForecast(F, W = 520, H = 248) {
   const path = 'M' + vals.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' L');
   g.push(`<path d="${path} L${X(n - 1).toFixed(1)},${z.toFixed(1)} L${X(0).toFixed(1)},${z.toFixed(1)} Z" fill="#D4A85A" fill-opacity=".22"/>`);
   g.push(`<path class="bz-line" d="${path}" pathLength="1" fill="none" stroke="#D4A85A" stroke-width="3" stroke-linejoin="round"/>`);
-  labels.forEach((lab, i) => g.push(`<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="fn-axis">${lab}</text>`));
+  labels.forEach((lab, i) => g.push(`<text x="${X(i).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="fn-axis fn-axis-sm">${i === n - 1 ? '28年1月' : lab}</text>`));
   const iNov = 1, x = X(iNov), y = Y(vals[iNov]);
   g.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="#D4A85A" stroke="#1A1613" stroke-width="2"/>`);
   let i0 = vals.findIndex((v, i) => i && v >= 0);
   if (i0 < 0) i0 = n - 1;
-  const iNeg = i0 - 1, t = Math.abs(vals[iNeg]) / (Math.abs(vals[iNeg]) + Math.max(vals[i0], 1));
+  const iNeg = Math.max(0, i0 - 1), den = Math.abs(vals[iNeg]) + Math.max(vals[i0], 1);
+  const t = den ? Math.abs(vals[iNeg]) / den : 1;
   const xc = X(iNeg) + (X(i0) - X(iNeg)) * t;
   g.push(`<line x1="${xc.toFixed(1)}" x2="${xc.toFixed(1)}" y1="${pt}" y2="${pt + ih}" stroke="#9AD3AB" stroke-width="1.5" stroke-dasharray="3 3"/>`);
   g.push(`<circle cx="${xc.toFixed(1)}" cy="${z.toFixed(1)}" r="5.5" fill="#9AD3AB" stroke="#1A1613" stroke-width="2"/>`);
@@ -354,16 +357,29 @@ function fnFunnel(title, steps, color) {
   return `<div class="fn-funnel"><div class="fn-k">${title}</div><div class="fn-fun">${rows}</div></div>`;
 }
 
+function fnRoiSpark(rows, W = 280, H = 52) {
+  const vals = rows.map(r => r[1]);
+  const max = Math.max(...vals, 0), min = Math.min(...vals, 0), span = (max - min) || 1;
+  const n = vals.length;
+  const pts = vals.map((v, i) => `${(W * i / (n - 1)).toFixed(1)},${(H - 6 - (H - 12) * (v - min) / span).toFixed(1)}`);
+  const zero = (H - 6 - (H - 12) * (0 - min) / span).toFixed(1);
+  const labels = rows.map((r, i) => `<text x="${(W * i / (n - 1)).toFixed(1)}" y="${H}" text-anchor="middle" class="fn-axis fn-axis-sm">${r[0]}</text>`).join('');
+  return `<svg class="fn-spark" viewBox="0 0 ${W} ${H + 12}" width="100%" height="64" aria-hidden="true">
+    <line x1="0" x2="${W}" y1="${zero}" y2="${zero}" stroke="#2A2421" stroke-dasharray="3 3"/>
+    <polyline class="bz-line" pathLength="1" points="${pts.join(' ')}" fill="none" stroke="#D4A85A" stroke-width="2" stroke-linejoin="round"/>
+    ${labels}</svg>`;
+}
+
 function financePage() {
   const M = financeScope(), F = M.F, type = M.type;
   const salesMeta = M.compare != null && type === '全部'
     ? `${bizDelta(M.compare)}较上月同期 · 订单 ${number(M.orders)}`
     : `订单 ${number(M.orders)}`;
   const kpis = `<div class="fn-kpis">
-    <div class="fn-inner"><div class="fn-k">本月经营利润 ${M.profit >= 0 ? '<span class="fn-tag">盈利 ↑</span>' : '<span class="fn-tag down">亏损 ↓</span>'}</div>
+    <div class="fn-inner"><div class="fn-k">本月净利润 ${M.profit >= 0 ? '<span class="fn-tag">盈利 ↑</span>' : '<span class="fn-tag down">亏损 ↓</span>'}</div>
       <div class="fn-big ${M.profit >= 0 ? 'profit' : 'loss'}"><small>₸</small>${bizCounter(M.profit)}</div>
-      <div class="fn-meta">综合 ROI ${M.roi.toFixed(1)}%${M.be && M.sales >= M.be ? ' · 已过盈亏平衡' : ''}</div></div>
-    <div class="fn-inner"><div class="fn-k">${bizDot('#D4A85A')}销售额</div>
+      <div class="fn-meta">税前 ${bizMoney(M.pbt)} · ROI ${M.roi.toFixed(1)}%${M.be && M.sales >= M.be ? ' · 已过盈亏平衡' : ''}</div></div>
+    <div class="fn-inner"><div class="fn-k">${bizDot('#D4A85A')}销售额（含税）</div>
       <div class="fn-big gold"><small>₸</small>${bizCounter(M.sales)}</div>
       <div class="fn-meta">${salesMeta}</div></div>
     <div class="fn-inner"><div class="fn-k">本期进货（含在途 ${number(F.stock.transitQty)} 件）</div>
@@ -374,21 +390,26 @@ function financePage() {
       <div class="fn-meta">在库 ${number(M.stock.qty)} 件 · 周转 ${M.stock.turn} 天</div></div>
   </div>`;
 
-  const steps = [
+  let run = 0;
+  const wfSteps = [
     ['销售额', M.sales, 0, '#D4A85A', false],
-    ['货品成本', M.cogs, M.sales - M.cogs, '#7A8EA8', true],
-    ['头程物流', M.first, M.sales - M.cogs - M.first, '#C4924A', true],
-    ['尾程配送', M.last, M.sales - M.cogs - M.first - M.last, '#D4A85A', true],
-    ['税费', M.tax, M.sales - M.cogs - M.first - M.last - M.tax, '#C7B3E3', true],
-    ['平台扣点', M.fees, M.sales - M.cogs - M.first - M.last - M.tax - M.fees, '#8C8178', true],
-    ['广告费', M.ads, M.sales - M.cogs - M.first - M.last - M.tax - M.fees - M.ads, '#B99054', true],
-    ['其他费用', M.other, M.profit, '#A89480', true],
-    ['经营利润', M.profit, 0, '#9CC0A4', false],
+    ['销项税', M.outputVat, M.sales - M.outputVat, '#C7B3E3', true],
+    ['货品成本', M.cogs, M.netSales - M.cogs, '#7A8EA8', true],
+    ['头程物流', M.first, M.netSales - M.cogs - M.first, '#C4924A', true],
+    ['尾程配送', M.last, M.netSales - M.cogs - M.first - M.last, '#D4A85A', true],
+    ['平台扣点', M.fees, M.netSales - M.cogs - M.first - M.last - M.fees, '#8C8178', true],
+    ['广告费', M.ads, M.netSales - M.cogs - M.first - M.last - M.fees - M.ads, '#B99054', true],
+    ['其他费用', M.other, M.pbt, '#A89480', true],
+    ['税前利润', M.pbt, 0, '#9CC0A4', false],
+    ['所得税', M.cit, M.profit, '#C7B3E3', true],
+    ['净利润', M.profit, 0, '#9AD3AB', false],
   ];
-  const wf = `<div class="fn-wf">${steps.map(([name, amt, start, col, minus]) => {
-    const left = M.sales ? start / M.sales * 100 : 0, width = M.sales ? Math.abs(amt) / M.sales * 100 : 0;
-    const cls = name === '经营利润' ? (M.profit >= 0 ? 'profit' : 'loss') : '';
-    return `<span class="fn-wl${name === '销售额' || name === '经营利润' ? ' hi' : ''}">${name}</span>
+  const wf = `<div class="fn-wf">${wfSteps.map(([name, amt, start, col, minus]) => {
+    const left = M.sales ? Math.max(0, start) / M.sales * 100 : 0;
+    const width = M.sales ? Math.abs(amt) / M.sales * 100 : 0;
+    const hi = name === '销售额' || name === '税前利润' || name === '净利润';
+    const cls = (name === '净利润' || name === '税前利润') ? (amt >= 0 ? 'profit' : 'loss') : '';
+    return `<span class="fn-wl${hi ? ' hi' : ''}">${name}</span>
       <div class="fn-wtrack"><i class="bz-bar-i" style="left:${left.toFixed(1)}%;width:${width.toFixed(1)}%;background:${col}"></i></div>
       <b class="num ${cls}">${minus ? '− ' : ''}${bizMoney(Math.abs(amt))}</b>
       <span class="fn-wp num">${M.sales ? (Math.abs(amt) / M.sales * 100).toFixed(1) : '0.0'}%</span>`;
@@ -398,38 +419,64 @@ function financePage() {
     ['货品成本', M.cogs, '#7A8EA8'],
     ['头程物流', M.first, '#C4924A'],
     ['尾程配送', M.last, '#D4A85A'],
-    ['税费', M.tax, '#C7B3E3'],
     ['平台扣点', M.fees, '#8C8178'],
     ['广告费', M.ads, '#B99054'],
     ['其他费用', M.other, '#A89480'],
+    ['所得税', M.cit, '#C7B3E3'],
   ];
-  const donut = bizDonut(costParts.map(([n, v, c]) => [n, v, c]), 148, 18,
-    `<div><b class="bz-donut-num">${bizMoney(M.costs).replace('₸ ', '')}</b><small>本期成本</small></div>`);
+  if (M.vatPayable > 0) costParts.push(['应缴增值税', M.vatPayable, '#C4924A']);
+  const donut = `<div class="fn-donut">${bizDonut(costParts.filter(([, v]) => v > 0).map(([n, v, c]) => [n, v, c]), 160, 18,
+    `<div><b class="bz-donut-num">${number(M.costs)}</b><small>本期成本</small></div>`)}</div>`;
   const costRows = costParts.map(([n, v, c]) => {
     const pct = M.costs ? v / M.costs * 100 : 0;
-    const extra = n === '税费'
-      ? `<div class="fn-subcost"><span>进口关税</span><b>${bizMoney(M.duty)}</b><span>进口环节税</span><b>${bizMoney(M.importTax)}</b><span>所得税预提</span><b>${bizMoney(M.cit)}</b></div>`
-      : '';
-    return `<div class="fn-crow"><span class="fn-fn">${bizDot(c)} ${n}</span>
-      ${bizBar(pct, c, 'thick')}<b class="num">${bizMoney(v)}</b><span class="fn-wp num">${pct.toFixed(1)}%</span>${extra}</div>`;
+    return `<div class="fn-crow"><span class="fn-clab">${bizDot(c)} ${n}</span>
+      ${bizBar(pct, c, 'thick')}<b class="num">${bizMoney(v)}</b><span class="fn-wp num">${pct.toFixed(1)}%</span></div>`;
   }).join('');
+  const vatStay = M.vatPayable < 0;
+  const vatBox = `<div class="fn-vat">
+    <div><span>销项税</span><b class="num">${bizMoney(M.outputVat)}</b></div>
+    <div><span>进项税</span><b class="num">${bizMoney(M.inputVat)}</b></div>
+    <div><span>${vatStay ? '增值税留抵' : '应缴增值税'}</span><b class="num">${bizMoney(Math.abs(M.vatPayable))}</b></div>
+    <div><span>所得税</span><b class="num">${bizMoney(M.cit)}</b></div>
+  </div>
+  <p class="fn-cap">进项按本期进货 ${bizMoney(M.importValue)} × 16% 全额计提。销售额为含税口径，销项按 × 16/116。</p>`;
   const costBlock = `<div class="fn-cost">
     ${donut}
-    <div class="fn-crows">${costRows}</div>
+    <div class="fn-crows">${costRows}${vatBox}</div>
     <div class="fn-units">
       <div class="fn-inner"><div class="fn-k">每单成本</div><div class="fn-big"><small>₸</small>${bizCounter(M.perOrder)}</div><div class="fn-meta">${number(M.orders)} 单</div></div>
       <div class="fn-inner"><div class="fn-k">每件成本</div><div class="fn-big"><small>₸</small>${bizCounter(M.perPiece)}</div><div class="fn-meta">${number(M.pieces)} 件</div></div>
     </div>
-  </div>
-  <p class="fn-cap">头程为中国至阿拉木图（含清关杂费）。税费按进项含税计入成本、不拆销项，企业所得税按本期利润示意预提。</p>`;
+  </div>`;
 
   const roas = M.ads ? M.attr / M.ads : 0;
   const bePct = M.be ? M.sales / M.be * 100 : 0;
-  const gauges = `<div class="fn-gauges">
-    ${fnGauge(M.roi / 40, '综合 ROI', M.roi.toFixed(1) + '%', '#D4A85A')}
-    ${fnGauge(Math.min(roas / 5, 1), '广告 ROI（ROAS）', roas.toFixed(2), '#C4924A')}
-    ${fnGauge(Math.min(bePct / 200, 1), '盈亏平衡完成度', (bePct || 0).toFixed(0) + '%', '#9AD3AB', 100, 12, 0.5)}
-  </div><p class="fn-be">盈亏平衡点 ${bizMoney(M.be)}</p>`;
+  const margin = M.sales - M.be;
+  const scale = Math.max(M.sales, M.be) * 1.08 || 1;
+  const salesW = M.sales / scale * 100;
+  const beW = M.be / scale * 100;
+  const gauges = `<div class="fn-return">
+    <div class="fn-gauges">
+      ${fnGauge(Math.min(Math.abs(M.roi) / 20, 1), '综合 ROI', M.roi.toFixed(1) + '%', M.roi >= 0 ? '#D4A85A' : '#C8161D')}
+      ${fnGauge(Math.min(roas / 5, 1), '广告 ROI（ROAS）', roas.toFixed(2), '#C4924A')}
+      ${fnGauge(Math.min(bePct / 200, 1), '盈亏平衡完成度', (bePct || 0).toFixed(0) + '%', '#9AD3AB', 100, 12, 0.5)}
+    </div>
+    <div class="fn-gmeta">
+      <div>净利润 / 本期成本</div>
+      <div>归因销售 / 广告费</div>
+      <div>本期销售 / 平衡点</div>
+    </div>
+    <div class="fn-bebox">
+      <div class="fn-k">盈亏平衡进度 · 平衡点 ${bizMoney(M.be)}</div>
+      <div class="fn-betrack" aria-hidden="true"><i style="width:${salesW.toFixed(1)}%"></i><em style="left:${beW.toFixed(1)}%"></em></div>
+      <div class="fn-beaxis"><span>0</span><span>当前 ${bizMoney(M.sales)}</span><span>平衡点</span></div>
+      <p class="fn-bemargin">${margin >= 0 ? '安全边际（已超出平衡点）' : '距平衡点还差'} <b class="num">${bizMoney(Math.abs(margin))}</b>（${M.sales ? (Math.abs(margin) / M.sales * 100).toFixed(1) : '0.0'}%）</p>
+    </div>
+    <div class="fn-roit">
+      <div class="fn-k">ROI 近月趋势（含后续示意）</div>
+      ${fnRoiSpark(F.roiTrend)}
+    </div>
+  </div>`;
 
   const feeRows = M.chans.map(c => `<tr><td>${bizDot(c.color)} <b>${c.name}</b></td><td>${c.typ}</td>
     <td class="r num">${bizMoney(c.sales)}</td><td class="r num">${c.rate}%</td>
@@ -451,10 +498,10 @@ function financePage() {
 
   const tools = bizSeg(['本月','本季','累计'], M.period, 'biz-fin-period', '时间范围')
     + bizSeg(['全部','线上','线下'], M.type, 'biz-fin-type', '渠道类型') + bizDemo();
-  const kpiLabel = M.period === '本月' ? '本月经营利润' : (M.period + '经营利润');
+  const kpiLabel = M.period === '本月' ? '本月净利润' : (M.period + '净利润');
 
   return `<div class="bz-page fn-page">${heading('财务分析', M.period + ' · ' + M.range, tools)}
-    <section class="fn-block" data-tone="gold"><div class="fn-h"><span>01</span><h2>本期总览</h2></div>${kpis.replace('本月经营利润', kpiLabel)}</section>
+    <section class="fn-block" data-tone="gold"><div class="fn-h"><span>01</span><h2>本期总览</h2></div>${kpis.replace('本月净利润', kpiLabel)}</section>
     <div class="fn-pair">
       <section class="fn-block" data-tone="amber"><div class="fn-h"><span>02</span><h2>损益结构</h2></div>${wf}</section>
       <section class="fn-block" data-tone="steel"><div class="fn-h"><span>03</span><h2>成本构成</h2></div>${costBlock}</section>

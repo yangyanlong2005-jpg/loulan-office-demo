@@ -1154,6 +1154,7 @@ html:not(.motion-off) :is(.bz-intro,.bz-swap) .fn-gauge circle:last-of-type {ani
 @container (max-width: 900px) {
   .fn-kpis {grid-template-columns:1fr 1fr}
   .fn-mid, .fn-bot, .fn-fees, .fn-funnels, .fn-pair, .fn-cost {grid-template-columns:1fr}
+  .fn-donut {width:auto}
   .fn-big {font-size:28px}
 }
 @container (max-width: 560px) {
@@ -1179,3 +1180,32 @@ html:not(.motion-off) :is(.bz-intro,.bz-swap) .fn-gauge circle:last-of-type {ani
 .fn-units .fn-big {font-size:24px;margin:4px 0 2px}
 .fn-cap {margin:8px 0 0;font-size:13px;color:var(--fn-muted);line-height:1.45}
 .fn-be {margin-top:8px;text-align:center;font-size:13px;color:var(--fn-sub)}
+
+/* 成本构成：环形图、图例金额条、每单每件 三列分开，互不重叠 */
+.fn-cost {display:grid;grid-template-columns:176px minmax(0,1fr) 156px;column-gap:20px;row-gap:10px;align-items:start;min-width:0}
+.fn-donut {width:176px;display:flex;justify-content:center;align-items:flex-start;flex:none}
+.fn-donut .bz-donut {width:160px;height:160px;flex:none;margin:0}
+.fn-cost .bz-donut-num {font-size:15px}
+.fn-crows {min-width:0;max-width:100%}
+.fn-crow {display:grid;grid-template-columns:76px minmax(0,1fr) 108px 42px;gap:3px 6px;align-items:center;margin-top:4px}
+.fn-clab {font-size:13px;color:var(--fn-main);white-space:nowrap}
+.fn-units {display:flex;flex-direction:column;gap:8px;min-width:0}
+.fn-units .fn-big {font-size:24px;margin:4px 0 2px}
+.fn-vat {display:grid;grid-template-columns:1fr;gap:4px;margin-top:10px;padding:8px 10px;background:var(--fn-inner);border-radius:8px;font-size:12px;color:var(--fn-muted)}
+.fn-vat div {display:flex;justify-content:space-between;gap:8px;align-items:center;white-space:nowrap}
+.fn-vat b {color:var(--fn-main);font:500 12px var(--numeric);white-space:nowrap}
+.fn-cap {margin:8px 0 0;font-size:12px;color:var(--fn-muted);line-height:1.45}
+/* 回报与平衡：填满仪表下方空间 */
+.fn-return {display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.fn-gmeta {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center;font-size:12px;color:var(--fn-muted);line-height:1.3}
+.fn-bebox, .fn-roit {background:var(--fn-inner);border-radius:10px;padding:10px 12px}
+.fn-betrack {position:relative;height:14px;margin:10px 0 6px;background:#2A2421;border-radius:4px;overflow:visible}
+.fn-betrack i {display:block;height:100%;background:#D4A85A;border-radius:4px}
+.fn-betrack em {position:absolute;top:-4px;width:2px;height:22px;background:#9AD3AB;border-radius:1px;transform:translateX(-1px)}
+.fn-beaxis {display:flex;justify-content:space-between;font-size:12px;color:var(--fn-muted)}
+.fn-bemargin {margin:6px 0 0;font-size:13px;color:var(--fn-sub)}
+.fn-bemargin b {color:var(--fn-main)}
+.fn-spark {display:block;width:100%;height:64px}
+.fn-axis-sm {font-size:10px}
+.fn-mid .fn-block {display:flex;flex-direction:column}
+.fn-mid .fn-return, .fn-mid .fn-chart {flex:1}

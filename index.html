@@ -3,42 +3,109 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>西域楼兰 · 海外数字办公室</title>
+<title>西域楼兰 WEST LOULAN</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="assets/style.css?v=20261129-211122">
-<link rel="preload" href="assets/img/hero_store_cut.png" as="image">
-<script defer src="assets/data.js?v=20261129-211122"></script>
-<script defer src="assets/app.js?v=20261129-211122"></script>
+<script>
+// 旧链接兼容：根路径带 #home / #team / #board 等锚点时，转到 /office/ 下的同名页面
+const toOffice = () => { if (location.hash.length > 1) location.replace('office/' + location.hash); };
+toOffice(); addEventListener('hashchange', toOffice);
+</script>
+<link rel="preload" href="assets/img/hero_store_warm.jpg" as="image">
+<style>
+@font-face{font-family:"Noto Sans SC";src:url("assets/fonts/noto-sans-sc.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Loulan SC Ext";src:url("assets/fonts/noto-sans-sc-ext-regular.woff2") format("woff2");font-weight:100 500;font-display:swap}
+@font-face{font-family:"Loulan SC Ext";src:url("assets/fonts/noto-sans-sc-ext-bold.woff2") format("woff2");font-weight:600 900;font-display:swap}
+@font-face{font-family:"Inter";src:url("assets/fonts/inter.woff2") format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Loulan Latin";src:url("assets/fonts/cormorant.woff2") format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Loulan Serif SC";src:url("assets/fonts/loulan-serif-sc.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{--text:#F7EFE6;--text2:#D9C8B4;--text3:#C9BDB0;--gold:#D8B77E;--red:#C8161D;--red-press:#A3121A;--line:rgba(255,240,225,.16);--line2:rgba(255,227,194,.15);
+--font:"Noto Sans SC","Loulan SC Ext",sans-serif;--num:"Inter","Noto Sans SC","Loulan SC Ext",sans-serif;--serif:"Loulan Serif SC","Noto Serif SC","Songti SC",serif;color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{position:relative;background:#31261E;color:var(--text);font:14px/1.6 var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.bgclip{position:fixed;inset:0;overflow:hidden}
+.bgimg{position:absolute;inset:-40px;background:url(assets/img/hero_store_warm.jpg) center/cover;filter:blur(14px) saturate(.92);opacity:.66}
+.veil{position:absolute;inset:0;background:radial-gradient(ellipse 55% 42% at 50% 8%,rgba(216,183,126,.24),transparent 70%),radial-gradient(ellipse 50% 40% at 50% 46%,rgba(240,201,135,.14),transparent 72%),radial-gradient(ellipse 75% 65% at 50% 40%,rgba(53,42,33,.06),rgba(53,42,33,.66) 80%),linear-gradient(180deg,rgba(53,42,33,.10),rgba(53,42,33,.78))}
+/* 1440×900 画框，按视口等比缩放、居中 */
+.stage{position:absolute;left:50%;top:50%;width:1440px;height:900px;transform:translate(-50%,-50%) scale(var(--s,1));transform-origin:center}
+.wrap{position:relative;height:900px;display:flex;flex-direction:column;align-items:center;padding:28px 64px 0}
+.seal{display:grid;place-items:center;border-radius:8px;border:1px solid #B99054;background:linear-gradient(#D42A2F,#9E0F15);color:#F3DDB0;font:700 20px/1 var(--serif);box-shadow:0 4px 14px rgba(200,22,29,.35)}
+.topbar{width:100%;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--text2)}
+.mini{display:flex;align-items:center;gap:10px}.mini .seal{width:30px;height:30px;font-size:17px}
+.mini b{font:600 15px/1 "Loulan Latin",Georgia,serif;letter-spacing:.08em;color:var(--text)}
+.lang{display:flex;gap:4px;padding:3px;border-radius:999px;border:1px solid var(--line2)}.lang span{padding:0 12px;line-height:26px;border-radius:999px}.lang .on{background:#3A302A;color:var(--text);box-shadow:inset 0 0 0 1px rgba(216,183,126,.45)}
+.hero{position:relative;isolation:isolate;text-align:center;margin-top:62px}
+.hero::before{content:"";position:absolute;left:50%;top:52%;width:900px;height:300px;transform:translate(-50%,-50%);z-index:-1;background:radial-gradient(ellipse at center,rgba(40,31,24,.62),rgba(40,31,24,0) 70%)}
+.hero .seal{width:72px;height:72px;font-size:40px;border-radius:16px;margin:0 auto 22px}
+.word{font:600 76px/1 "Loulan Latin",Georgia,serif;letter-spacing:.16em;background:linear-gradient(180deg,#F3DDB0,#B99054);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cn{font:700 26px/1.4 var(--serif);letter-spacing:.5em;margin-top:14px;color:var(--text);padding-left:.5em}
+.tag2{margin-top:16px;font-size:15px;color:var(--text2);letter-spacing:.08em}
+.line{width:220px;height:1px;margin:24px auto 0;background:linear-gradient(90deg,transparent,rgba(216,183,126,.7),transparent)}
+.entries{display:grid;grid-template-columns:520px 520px;gap:28px;margin-top:48px}
+.entry{position:relative;display:block;height:250px;border-radius:24px;overflow:hidden;border:1px solid rgba(255,240,225,.22);background:rgba(70,57,47,.66);box-shadow:0 24px 48px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1);transition:transform .35s cubic-bezier(.2,.7,.2,1),border-color .35s,box-shadow .35s}
+.entry .img{position:absolute;inset:0;background-size:cover;background-position:center;transition:transform .6s cubic-bezier(.2,.7,.2,1)}
+.entry .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(53,42,33,.86) 0%,rgba(53,42,33,.62) 48%,rgba(53,42,33,.12) 100%)}
+.entry .c{position:relative;padding:30px 32px;height:100%;display:flex;flex-direction:column}
+.entry .k{font:600 12px/1.4 "Loulan Latin",Georgia,serif;letter-spacing:.2em;color:var(--gold)}
+.entry h2{font-size:28px;font-weight:600;margin-top:10px;line-height:1.25}
+.entry p{font-size:14px;color:var(--text2);margin-top:8px;max-width:270px}
+.entry .go{margin-top:auto;display:flex;align-items:center;gap:12px}
+.cta{height:42px;padding:0 22px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:500}
+.cta.red{background:var(--red);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:background-color .2s}
+.cta.ghost{border:1px solid rgba(216,183,126,.55);color:#F0D3A0}
+.cta svg{width:16px;height:16px;transition:transform .3s}
+.soon{font-size:12px;color:#F0D3A0;border:1px dashed rgba(216,183,126,.6);border-radius:999px;padding:2px 10px}
+.note{font-size:12px;color:var(--text3)}
+a.entry:hover{transform:translateY(-4px);border-color:rgba(216,183,126,.5);box-shadow:0 30px 56px rgba(0,0,0,.55),0 0 0 1px rgba(216,183,126,.18),inset 0 1px 0 rgba(255,255,255,.12)}
+a.entry:hover .img{transform:scale(1.04)}
+a.entry:hover .cta.red{background:var(--red-press)}
+a.entry:hover .cta svg{transform:translateX(3px)}
+.entry.disabled{cursor:default}
+.foot{margin-top:auto;width:100%;border-top:1px solid var(--line);padding:22px 0 26px;display:flex;flex-direction:column;align-items:center;gap:16px}
+.icons{display:flex;gap:44px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.ic .o{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(216,183,126,.65);background:rgba(70,57,47,.6);color:#E8CF9F}
+.ic small{font-size:12px;color:var(--text3);font-family:var(--num)}
+.copy{font-size:12px;color:var(--text3)}
+/* 进场动画 */
+@media (prefers-reduced-motion:no-preference){
+.topbar,.hero>*,.entry,.foot{animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+.hero>:nth-child(1){animation-delay:.05s}.hero>:nth-child(2){animation-delay:.12s}.hero>:nth-child(3){animation-delay:.2s}.hero>:nth-child(4){animation-delay:.26s}
+.hero .line{animation:line 1s cubic-bezier(.2,.7,.2,1) .35s both}
+.entry:nth-child(1){animation-delay:.38s}.entry:nth-child(2){animation-delay:.46s}.foot{animation-delay:.58s}
+.bgimg{animation:bgin 1.6s ease both}
+}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes line{from{opacity:0;transform:scaleX(0)}}
+@keyframes bgin{from{opacity:0;transform:scale(1.04)}}
+</style>
 </head>
 <body>
-<div class="backdrop" aria-hidden="true"><i></i><i></i><i></i></div>
-<aside class="sidebar">
-  <a class="brand-seal" href="#home" aria-label="西域楼兰 首页"><span class="seal">楼</span><span><strong class="wordmark">WEST LOULAN</strong><small>西域楼兰</small></span></a>
-  <div class="sidebar-caption">海外数字办公室</div>
-  <div class="sidebar-scroll">
-    <nav id="nav" aria-label="主导航"></nav>
-    <section class="weekly"><h2>本周重点</h2><div id="weekly-items"></div></section>
-  </div>
-  <section class="service-mark"><h2><i class="service-dot"></i>Elvin团队 · 服务中</h2><p id="team-summary"></p></section>
-</aside>
-<div class="shell">
-  <div class="screen">
-    <header class="top">
-      <div class="greeting"><h1 id="route-title"></h1><p><b>2026</b> 年 <b>11</b> 月 <b>29</b> 日 · 星期日 · <span class="clock">00:00:00</span> 阿拉木图时间</p></div>
-      <div class="tools">
-        <form id="search-form" role="search"><span id="search-icon"></span><input id="search" type="search" placeholder="搜索任务、文件、数字员工" aria-label="搜索任务、文件、数字员工"></form>
-        <button id="bell" class="icon-button" data-act="bell" data-id="" aria-label="通知" aria-expanded="false"></button>
-        <div class="languages"><button data-act="lang" data-id="zh" class="active" aria-pressed="true">中</button><button data-act="lang" data-id="ru" aria-pressed="false">RU</button></div>
-        <button class="button dispatch" data-act="dispatch" data-id="">一键派活</button>
-      </div>
-      <div id="popover" class="popover" hidden></div>
-    </header>
-    <main id="view"></main>
-
-  </div>
+<div class="bgclip" aria-hidden="true"><div class="bgimg"></div><div class="veil"></div></div>
+<div class="stage" id="stage"><div class="wrap">
+<header class="topbar"><div class="mini"><span class="seal" aria-hidden="true">楼</span><b>WEST LOULAN</b></div><div class="lang" aria-label="语言（多语言版本建设中）"><span class="on">中</span><span>RU</span><span>KZ</span><span>EN</span></div></header>
+<main>
+<div class="hero"><div class="seal" aria-hidden="true">楼</div><h1 class="word">WEST LOULAN</h1><div class="cn">西域楼兰</div><div class="tag2">家纺 · 床品 · 生活方式　|　阿拉木图</div><div class="line"></div></div>
+<div class="entries">
+<div class="entry disabled" aria-disabled="true"><div class="img" style="background-image:url(assets/img/hero_bedding_ad.jpg)"></div><div class="shade"></div><div class="c"><div class="k">OFFICIAL SITE</div><h2>西域楼兰官方网站</h2><p>品牌故事、产品系列与门店信息</p><div class="go"><span class="cta ghost">敬请期待</span><span class="soon">建设中</span></div></div></div>
+<a class="entry" href="office/#home"><div class="img" style="background-image:url(assets/img/office_scene_b.webp);background-position:70% 40%"></div><div class="shade"></div><div class="c"><div class="k">DIGITAL OFFICE</div><h2>海外数字办公室</h2><p>22 位数字员工协同：运营、内容、合规与行政</p><div class="go"><span class="cta red">进入办公室<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></span><span class="note">内部演示</span></div></div></a>
 </div>
-<div id="drawer-root"></div>
-<div id="modal-root"></div>
-<div id="toast" role="status" hidden></div>
+</main>
+<footer class="foot"><div class="icons">
+<div class="ic"><span class="o"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19z"/><path d="M9 8.5c0 3 2.5 5.8 5.5 6.5l1.3-1.4-1.8-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-1.8z" stroke-width="1.3"/></svg></span>WhatsApp<small>+7 7XX XXX XX XX</small></div>
+<div class="ic"><span class="o"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M3 11.5L21 4l-3 16-5.5-4.5L9 19l-.5-5.5L18 7 7.5 12.5z"/></svg></span>Telegram<small>@westloulan_kz</small></div>
+<div class="ic"><span class="o"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.3" r=".9" fill="currentColor"/></svg></span>Instagram<small>@westloulan</small></div>
+<div class="ic"><span class="o"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M13 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M13 4c.5 2.6 2.4 4.3 5 4.5"/></svg></span>TikTok<small>@westloulan</small></div>
+<div class="ic"><span class="o"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3.5" y="6" width="17" height="12" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg></span>邮箱<small>邮箱待提供</small></div>
+</div><div class="copy">联系方式为占位 · © 2026 WEST LOULAN 西域楼兰</div>
+</footer>
+</div></div>
+<script>
+const stage = document.getElementById('stage');
+function fit(){ const s = Math.min(innerWidth/1440, innerHeight/900, 1.25); stage.style.setProperty('--s', s); }
+fit(); addEventListener('resize', fit);
+</script>
 </body>
 </html>

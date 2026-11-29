@@ -1,7 +1,8 @@
 'use strict';
 const data = window.officeData;
 const $ = (selector, root = document) => root.querySelector(selector);
-const routes = {home:['首页总览','home'],team:['数字员工','team'],board:['任务看板','board'],files:['交付物库','file'],inbox:['消息通知','bell']};
+const routes = {home:['首页总览','home'],team:['数字员工','team'],board:['任务看板','board'],sales:['销售详情','coin'],stock:['库存供应链','cube'],products:['产品与竞品','rising'],files:['交付物库','file'],inbox:['消息通知','bell']};
+const bizRoutes = ['sales','stock','products'];
 const paths = {
   chevron:'M6 9l6 6 6-6',
   home:'M3 10l9-7 9 7v10H3z M9 20v-7h6v7',
@@ -118,7 +119,7 @@ function renderNav() {
   $('#weekly-items').innerHTML = [[3,'等待机构回复'],[4,'标识安排待核实'],[8,'审核中']].map(([id,label]) =>
     button('<i></i><span><strong>'+data.milestones[id][0]+'</strong><small>'+numeric(label)+'</small></span>','milestone',id,'weekly-item')).join('');
   const urgent = unread > 9 || unreadNotices.some(isOverdueNotice);
-  $('#nav').innerHTML = Object.entries(routes).map(([key,[label,glyph]]) => `<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${key === 'inbox' && unread ? badge(unread,'count notice-count'+(urgent ? ' urgent' : '')) : ''}</a>`).join('');
+  $('#nav').innerHTML = Object.entries(routes).map(([key,[label,glyph]]) => `${key === 'sales' ? '<div class="nav-group" role="presentation">经营数据</div>' : key === 'files' ? '<div class="nav-sep" role="presentation"></div>' : ''}<a href="#${key}" ${route === key ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${key === 'inbox' && unread ? badge(unread,'count notice-count'+(urgent ? ' urgent' : '')) : ''}</a>`).join('');
   $('#bell').innerHTML = icon('bell') + (unread ? `<i class="bell-dot${urgent ? ' urgent' : ''}"></i>` : '');
   document.querySelectorAll('.languages button').forEach(item => {
     item.classList.toggle('active', item.dataset.id === state.lang);
@@ -510,9 +511,9 @@ function render(animate = false) {
   activityAnimation?.cancel();
   renderNav();
   document.body.dataset.route = route;
-  $('#view').classList.remove('chart-intro','first-view','route-enter');
-  $('#view').innerHTML = ({home,team,board,files,inbox})[route]();
-  if (!['home','board'].includes(route)) $('#view').insertAdjacentHTML('beforeend',slogan());
+  $('#view').classList.remove('chart-intro','first-view','route-enter','bz-intro','bz-swap');
+  $('#view').innerHTML = ({home,team,board,files,inbox,sales:salesPage,stock:stockPage,products:productsPage})[route]();
+  if (!['home','board',...bizRoutes].includes(route)) $('#view').insertAdjacentHTML('beforeend',slogan());
   renderFeed();
   if (motionAllowed()) {
     startActivity();
@@ -522,7 +523,7 @@ function render(animate = false) {
 function loadRoute() {
   if (modal) closeModal();
   if (drawer !== null) closeDrawer();
-  const value = location.hash.slice(1);
+  const value = ({tasks:'board',employees:'team',deliverables:'files'})[location.hash.slice(1)] ?? location.hash.slice(1);
   route = Object.hasOwn(routes,value) ? value : 'home';
   const carrySearch = state.searchRoute === route;
   state.searchRoute = null;
@@ -768,6 +769,7 @@ function send(text) {
 }
 
 const actions = {
+  ...bizActions,
   'jump-approvals':() => {
     state.details = true;
     $('#home-details').open = true;
@@ -1056,6 +1058,9 @@ function enterView() {
     $('#view').classList.add('chart-intro','first-view');
     $('#bell').classList.add('first-bell');
     $('#bell').addEventListener('animationend', () => $('#bell').classList.remove('first-bell'), {once:true});
+    startCounters();
+  } else if (bizRoutes.includes(route)) {
+    $('#view').classList.add('bz-intro');
     startCounters();
   } else {
     $('#view').classList.add('route-enter');

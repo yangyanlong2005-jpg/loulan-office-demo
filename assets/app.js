@@ -36,12 +36,26 @@ const employeeTone = id => id === 0 ? 'employee-leader' : '';
 const employeeStatuses = ['工作中','待命','待上线'];
 const statusCounts = rows => employeeStatuses.map(value => rows.filter(row => row[3] === value).length);
 const teamCounts = statusCounts(data.employees);
-const avatar = (id, showRing = false) => {
-  const initial = id < 0 ? '楼' : employee(id)[10];
-  const tone = employeeTone(id);
-  if (!showRing || employee(id)[3] !== '工作中' || tone) return `<span class="avatar ${tone}" aria-hidden="true">${initial}</span>`;
-  return `<span class="avatar avatar-working" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><circle class="avatar-orbit" cx="20" cy="20" r="18"/><circle class="avatar-inner" cx="20" cy="20" r="14"/></svg><span>${initial}</span></span>`;
+const avatar = id => {
+  if (id < 0) return '<span class="avatar" aria-hidden="true">楼</span>';
+  const row = employee(id);
+  return `<span class="avatar staff-avatar ${employeeTone(id)}" data-status="${row[3]}" aria-hidden="true">
+    <span>${escape(row[10])}</span><img alt="" data-photo="${row[11].photo}"><i></i></span>`;
 };
+const photoRequests = new Map();
+function loadStaffPhotos(root) {
+  for (const image of root.querySelectorAll('img[data-photo]')) {
+    const path = image.dataset.photo;
+    if (!photoRequests.has(path)) {
+      const probe = new Image();
+      probe.src = path;
+      photoRequests.set(path, probe.decode().then(() => true, () => false));
+    }
+    photoRequests.get(path).then(loaded => {
+      if (loaded && image.isConnected) image.src = path;
+    });
+  }
+}
 const numeric = value => String(value).split(/(₸?[0-9]+(?:[ :./-][0-9]+)*%?)/g)
   .map((part,index) => index % 2 ? '<b>'+part+'</b>' : escape(part)).join('');
 const demoTag = () => badge('示意','demo-tag');
@@ -291,7 +305,7 @@ function searchResults() {
   const groups = [
     ['board','任务',state.tasks.filter(task => matches(task.title,employeeLabel(task.emp))).length],
     ['files','交付物',state.files.filter(file => matches(file.title,file.type,employeeLabel(file.emp))).length],
-    ['team','数字员工',data.employees.filter((row,id) => matches(employeeLabel(id),...row)).length],
+    ['team','数字员工',data.employees.filter((row,id) => matches(employeeLabel(id),...row.slice(0,11))).length],
   ].filter(([, ,count]) => count);
   return `<section class="panel search-results">${sectionHead('跨页面搜索')}
     ${groups.length ? `<ul>${groups.map(([route,label,count]) => `<li>${button(label+' <b>'+count+'</b> 项', 'search-route',route,'button small')}</li>`).join('')}</ul>`
@@ -337,15 +351,59 @@ function home() {
     ${platforms()}${milestones()}</div></details>`;
 }
 
+const officeTask = id => state.tasks.find(item => item.emp === id && item.col === 1 && item.auto)?.title || employee(id)[4];
+const officeRoutes = [
+  'M50 0 V26 H16 V58', 'M50 0 V38 H41 V58',
+  'M50 0 V38 H65 V58', 'M50 0 V26 H89 V58'
+];
+
+function workstation(row, id, index) {
+  const [, role, , status] = row;
+  const pending = status === '待上线';
+  const working = status === '工作中';
+  const label = escape(`${row[9]} · ${role} · ${status}`);
+  return button(`
+    <span class="office-desk" aria-hidden="true">
+      <span class="office-monitor"></span><span class="office-keyboard"></span>
+    </span>
+    ${pending ? '' : avatar(id)}
+    <span class="office-name">${escape(row[9])}</span>
+    ${pending ? '<small>筹建中</small>' : ''}
+    ${working ? `<span class="office-task" aria-hidden="true">${escape(officeTask(id))}</span>` : ''}
+  `, 'employee', id, `office-seat ${working ? 'working' : pending ? 'unavailable' : 'idle'}`,
+  `type="button" title="${label}" aria-label="${label}" style="--seat-delay:${index * -1.35}s"`);
+}
+
+function officeOverview() {
+  const rooms = departments.slice(1).map((dept, index) => {
+    const staff = data.employees.map((row, id) => ({row,id})).filter(({row}) => row[0] === dept);
+    return `<section class="office-room" style="--desk-columns:${Math.ceil(staff.length / 2)}">
+      <h3>${dept}<span>${staff.length} 人</span></h3>
+      <div class="office-seats">${staff.map(({row,id}, i) => workstation(row, id, i + index)).join('')}</div>
+    </section>`;
+  });
+  return `<section class="office-overview" aria-labelledby="office-title">
+    <header><h2 id="office-title">办公室实时俯视</h2><small>实时状态为示意</small></header>
+    <div class="office-floor">
+      <div class="office-command">${workstation(employee(0), 0, 0)}<span>总控</span></div>
+      <svg class="office-network" viewBox="0 0 100 58" preserveAspectRatio="none" aria-hidden="true">
+        ${officeRoutes.map((path, i) => `<path id="office-route-${i}" d="${path}" vector-effect="non-scaling-stroke"/>
+          <ellipse class="office-flow" rx=".19" ry="6" style="offset-path:url(#office-route-${i});--flow-delay:${-i * 1.35}s"/>`).join('')}
+      </svg>
+      <div class="office-rooms">${rooms.join('')}</div>
+    </div>
+  </section>`;
+}
+
 function team() {
   const groups = (state.dept === '全部' ? departments : [state.dept]).map(dept => {
     const rows = data.employees.map((row,id) => [row,id]).filter(([[g,job,nick,working,current],id]) => g === dept && matches(g,employeeLabel(id),nick,working,current,...data.TOOLS[id]));
-    return rows.length ? `<section class="team-group">${sectionHead(dept,badge(rows.length+' 位','subtle'))}<div class="team-grid">${rows.map(([[g,job,nick,working,current,done],id]) => `<article class="panel employee ${nick === '筹建中' ? 'pending' : ''}" data-employee="${id}"><div class="employee-top">${avatar(id,true)}<div><h3 class="${employeeTone(id)}">${employeeLabel(id)}</h3><p>${nick === '筹建中' ? '筹建中' : g}</p></div>${status(working)}</div>
+    return rows.length ? `<section class="team-group">${sectionHead(dept,badge(rows.length+' 位','subtle'))}<div class="team-grid">${rows.map(([[g,job,nick,working,current,done],id]) => `<article class="panel employee ${nick === '筹建中' ? 'pending' : ''}" data-employee="${id}"><div class="employee-top">${avatar(id)}<div><h3 class="${employeeTone(id)}">${employeeLabel(id)}</h3><p>${nick === '筹建中' ? '筹建中' : g}</p></div>${status(working)}</div>
       ${toolTags(id)}<p class="employee-task" title="${current}">${current}</p><div class="employee-foot"><span>今日完成 <b>${done + (state.done[id] || 0)}</b> 项</span>${button(nick === '筹建中' ? '预约上线' : '打开对话 '+icon('right'),nick === '筹建中' ? 'reserve' : 'employee',id,'button small '+(nick === '筹建中' ? '' : 'tinted'))}</div></article>`).join('')}</div></section>` : '';
   }).filter(Boolean);
   return heading('数字员工','按部门查看员工状态，或直接发起对话。',badge('原型演示 · 经营数据为示意','prototype')) +
     `<div class="tool-note">${icon('tool')}Elvin团队负责调度与审核 · 员工状态为示意</div>
-    <div class="filters">${segment(['全部',...departments].map(d => [d,d]),state.dept,'department')}</div>${groups.join('') || empty('未找到相关数字员工')}`;
+    <div class="filters">${segment(['全部',...departments].map(d => [d,d]),state.dept,'department')}</div>${officeOverview()}${groups.join('') || empty('未找到相关数字员工')}`;
 }
 
 function select(label, field, items, current) {
@@ -554,7 +612,7 @@ function openDrawer(id) {
   const [dept,,,working,,,duty,guidance,second] = employee(id);
   const chips = ['出本周销售周报','梳理当前进度','列出下一步事项',guidance,second];
   $('#drawer-root').innerHTML = `<div class="shade" data-act="close-drawer"></div><section class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
-    <header class="drawer-head">${avatar(id,true)}<div><h2 id="drawer-title" class="${employeeTone(id)}">${employeeLabel(id)}</h2><p>${dept} · ${status(working)} ${badge('原型演示','prototype')}</p></div>${button(icon('close'),'close-drawer','','icon-button','aria-label="关闭聊天"')}${toolTags(id)}</header>
+    <header class="drawer-head">${avatar(id)}<div><h2 id="drawer-title" class="${employeeTone(id)}">${employeeLabel(id)}</h2><p>${dept} · ${status(working)} ${badge('原型演示','prototype')}</p></div>${button(icon('close'),'close-drawer','','icon-button','aria-label="关闭聊天"')}${toolTags(id)}</header>
     <div class="chat-scroll"><div class="chat-welcome"><div class="bubble"><strong class="chat-name ${employeeTone(id)}">${employeeLabel(id)}</strong>向您问好。<br>${duty}</div><div class="chips" aria-label="快捷指令">${chips.map(chip => button(chip,'chip',chips.indexOf(chip),'button chip',`data-command="${chip}"`)).join('')}</div></div><div id="chat-feed"></div></div>
     <form data-form="chat" class="chat-form"><span class="prompt" aria-hidden="true">›</span><input name="message" placeholder="输入指令，按回车发送" aria-label="输入指令" required maxlength="300">${button('发送','send','','button','type="submit"')}</form></section>`;
   syncOverlay();
@@ -643,6 +701,8 @@ function send(text) {
   const plan = taskPlan(text);
   const task = {id:state.serial++,title:plan.title,emp:id,col:1,due:day(),priority:1,desc:text,steps:plan.steps,auto:true};
   state.tasks.unshift(task);
+  const officeBubble = $(`.office-seat[data-id="${id}"] .office-task`);
+  if (officeBubble) officeBubble.textContent = officeTask(id);
   if (route === 'board') render();
   setTimeout(() => {
     if (state !== session) return;
@@ -972,7 +1032,7 @@ function syncActivity() {
   else activityAnimation.pause();
 }
 
-const loopSelector = '.hero, .activity-window, .status.live i, .avatar-orbit, .thinking-dots i';
+const loopSelector = '.hero, .activity-window, .status.live i, .office-overview, .thinking-dots i';
 const loopObserver = new IntersectionObserver(entries => {
   for (const {target,isIntersecting} of entries) {
     target.classList.toggle('offscreen-motion', !isIntersecting);
@@ -1032,7 +1092,9 @@ new MutationObserver(records => {
       node.querySelectorAll(loopSelector).forEach(item => loopObserver.unobserve(item));
     }
     for (const node of record.addedNodes) {
-      if (!(node instanceof Element) || !motionAllowed()) continue;
+      if (!(node instanceof Element)) continue;
+      loadStaffPhotos(node);
+      if (!motionAllowed()) continue;
       if (node.matches(loopSelector)) loopObserver.observe(node);
       observeLoops(node);
     }

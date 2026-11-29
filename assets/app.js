@@ -412,6 +412,40 @@ function team() {
 function select(label, field, items, current) {
   return `<label><select aria-label="${label}" data-field="${field}">${items.map(([key,name]) => `<option value="${key}" ${String(key) === current ? 'selected' : ''}>${name}</option>`).join('')}</select>${icon('chevron')}</label>`;
 }
+const columnTones = ['todo','doing','review','done'];
+const boardDepts = ['运营部','内容与设计部','合规与财务部','行政支持部'];
+const boardDay = offset => { const d = new Date(Date.UTC(2026,10,29 + offset)); return String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); };
+function boardOverview(rows) {
+  const total = rows.length, done = rows.filter(t => t.col === 3).length;
+  const rate = total ? Math.round(done / total * 100) : 0;
+  const R = 34, C = 2 * Math.PI * R;
+  const ring = `<svg class="ov-ring" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" class="ov-ring-track"/>
+    <circle cx="42" cy="42" r="${R}" class="ov-ring-value" style="--len:${(C * rate / 100).toFixed(1)};--circ:${C.toFixed(1)}"/></svg>`;
+  const deptRows = boardDepts.map(dept => {
+    const list = rows.filter(t => employee(t.emp)[0] === dept);
+    const n = list.length, ok = list.filter(t => t.col === 3).length;
+    const segs = n ? [3,2,1,0].map(col => { const k = list.filter(t => t.col === col).length; return k ? `<i class="tone-${columnTones[col]}" style="--w:${(k / n * 100).toFixed(2)}%" title="${columns[col]} ${k}"></i>` : ''; }).join('') : '';
+    return `<div class="ov-dept"><span>${dept}</span><div class="ov-bar">${segs}</div><b>${ok}/${n}</b></div>`;
+  }).join('');
+  const trend = [...data.taskDoneTrend, done];
+  const max = Math.max(...trend, 1);
+  const bars = trend.map((v, i) => `<div class="ov-col ${i === trend.length - 1 ? 'is-today' : ''}"><b>${v}</b><i style="--h:${(v / max * 100).toFixed(1)}%"></i><span>${i === trend.length - 1 ? '今天' : boardDay(i - 6).slice(3)}</span></div>`).join('');
+  const open = rows.filter(t => t.col < 3);
+  const pri = [2,1,0].map(p => [p, open.filter(t => t.priority === p).length]);
+  const priBar = pri.map(([p,k]) => k ? `<i class="pri-${p}" style="--w:${(k / Math.max(open.length,1) * 100).toFixed(2)}%"></i>` : '').join('');
+  const priLegend = pri.map(([p,k]) => `<li class="pri-${p}"><i></i>${['常规','优先','紧急'][p]}<b>${k}</b></li>`).join('');
+  const overdue = open.filter(t => isOverdue(t.due)).length;
+  const soon = open.filter(t => !isOverdue(t.due) && t.due >= boardDay(0) && t.due <= boardDay(3)).length;
+  const animate = !state.boardOverviewSeen && motionAllowed();
+  state.boardOverviewSeen = true;
+  return `<section class="board-overview ${animate ? 'ov-enter' : ''}" aria-label="任务数据概览">
+    <article class="ov-card ov-rate"><h3>本周完成率</h3><div class="ov-rate-body"><div class="ov-ring-wrap">${ring}<strong>${rate}<small>%</small></strong></div><div class="ov-rate-meta"><b>${done}<small>/${total}</small></b><p>项已完成</p></div></div></article>
+    <article class="ov-card ov-depts"><h3>各部门任务进度</h3>${deptRows}<ul class="ov-legend">${columns.map((name,col) => `<li class="tone-${columnTones[col]}"><i></i>${name}</li>`).join('')}</ul></article>
+    <article class="ov-card ov-trend"><h3>近 7 天完成</h3><div class="ov-cols">${bars}</div></article>
+    <article class="ov-card ov-pri"><h3>未完成任务优先级</h3><div class="ov-stack">${priBar}</div><ul class="ov-pri-legend">${priLegend}</ul></article>
+    <article class="ov-card ov-due"><h3>截止提醒</h3><div class="ov-due-row ${overdue ? 'has-overdue' : ''}"><strong>${overdue}</strong><span>已逾期</span></div><div class="ov-due-row"><strong>${soon}</strong><span>3 天内截止</span></div></article>
+  </section>`;
+}
 function board() {
   const rows = state.tasks.filter(task => {
     const [dept,,nick] = employee(task.emp);
@@ -425,10 +459,10 @@ function board() {
     select('优先级','taskPriority',[['','全部优先级'],[2,'紧急'],[1,'优先'],[0,'常规']],state.taskPriority),
     select('日期范围','taskPeriod',[['week','本周'],['due','本周截止'],['all','全部日期']],state.taskPeriod),
   ];
-  return `<div class="board-head"><p>共 <b>${rows.length}</b> 项任务 · 待确认 <b>${rows.filter(t => t.col === 2).length}</b> 项 · 数据为示意</p><div class="board-filters">${filters.join('')}</div></div>
+  return `${boardOverview(rows)}<div class="board-head"><p>共 <b>${rows.length}</b> 项任务 · 待确认 <b>${rows.filter(t => t.col === 2).length}</b> 项 · 数据为示意</p><div class="board-filters">${filters.join('')}</div></div>
     <div class="board-grid">${columns.map((name,col) => {
       const tasks = rows.filter(task => task.col === col);
-      return `<section class="board-col" data-col="${col}">${sectionHead(name+badge(tasks.length,'column-count'))}<div class="task-list">
+      return `<section class="board-col tone-${columnTones[col]}" data-col="${col}">${sectionHead('<i class="col-dot" aria-hidden="true"></i>'+name+badge(tasks.length,'column-count'))}<div class="task-list">
       ${tasks.map(({id,title,emp,due,priority,auto}) => `<article class="panel task priority-${priority}" draggable="${!auto}" data-task="${id}">
         <div class="task-top">${badge(['常规','优先','紧急'][priority],'priority-tag')}<small><b>${escape(due)}</b> 截止</small></div>
         ${button(numeric(title),'task',id,'task-title')}

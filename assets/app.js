@@ -267,16 +267,17 @@ function topProducts() {
   </section>`;
 }
 const activityLine = ([,action,date]) => `<li title="${escape(action)}"><b>${date}</b> ${escape(action)}</li>`;
-const activityRows = () => state.feed.concat(state.feed.slice(0,3)).map(activityLine).join('');
+const plaqueRows = 5;
+const activityRows = () => state.feed.concat(state.feed.slice(0,plaqueRows)).map(activityLine).join('');
 
 function plaques() {
-  const approvals = [0,2,4].map(id => state.approvals.find(item => item.id === id)).filter(Boolean);
-  const first = approvals.map(item => '· '+escape(item.title.replace('品牌授权书','授权书').replace('（用于定价）','')));
-  const counts = teamCounts;
+  const first = state.approvals.slice(0,plaqueRows).map(({title}) => `<li title="${escape(title)}">${escape(title)}</li>`);
+  const staffing = teamCounts.map((count,i) => `<b>${count}</b> 位${employeeStatuses[i]}`).join(' · ');
+  const departmentRows = departments.map(dept => `<span>${dept} <b>${data.employees.filter(([group]) => group === dept).length}</b></span>`);
   const groups = [
-    ['待您确认',state.approvals.length,first.map(row => `<li>${row}</li>`).join(''),'查看全部 '+state.approvals.length+' 条','jump-approvals'],
+    ['待您确认',state.approvals.length,first.join(''),'查看全部 '+state.approvals.length+' 条','jump-approvals'],
     ['今日动态',state.feed.length,activityRows(),'查看全部动态','jump-feed'],
-    ['数字员工',data.employees.length,[`<b>${counts[0]}</b> 位工作中`,`<b>${counts[1]}</b> 位待命`,`<b>${counts[2]}</b> 位待上线 · 筹建中`].map(row => `<li>${row}</li>`).join(''),'一键派活','dispatch'],
+    ['数字员工',data.employees.length,`<li>${staffing}</li><li class="plaque-departments">${departmentRows.join('')}</li>`,'一键派活','dispatch'],
   ];
   const scenes = [['shelf','床品陈列'],['warehouse','被子仓储'],['orders','订单包裹']];
   return `<div class="plaques">${groups.map(([title,count,rows,label,action],index) => `<section class="panel plaque-base"><figure class="plaque-scene"><img src="assets/img/scene_${scenes[index][0]}.jpg" alt=""><figcaption>${scenes[index][1]} · 示意</figcaption></figure><div class="plaque">
@@ -991,8 +992,11 @@ function startActivity() {
   activityAnimation = null;
   const window = $('.activity-window');
   if (!window || !motionAllowed()) return;
+  const list = $('ul',window);
   const rows = state.feed.length;
-  const step = index => ({transform:`translateY(${-29*index}px)`});
+  if (rows < 2) return;
+  const rowHeight = list.children[1].offsetTop - list.firstElementChild.offsetTop;
+  const step = index => ({transform:`translateY(${-rowHeight*index}px)`});
   const frames = [step(0)];
   for (let i = 0; i < rows; i++) {
     frames.push({...step(i), offset:(i+0.90)/rows, easing:'cubic-bezier(.2,.7,.2,1)'});
@@ -1003,7 +1007,7 @@ function startActivity() {
   loopObserver.observe(window);
   window.onpointerenter = syncActivity;
   window.onpointerleave = () => queueMicrotask(syncActivity);
-  activityAnimation = $('ul',window).animate(frames,{duration:rows*3500,iterations:Infinity});
+  activityAnimation = list.animate(frames,{duration:rows*3500,iterations:Infinity});
   syncActivity();
 }
 
